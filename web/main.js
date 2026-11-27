@@ -589,6 +589,37 @@
     });
   }
 
+  /* ----------------------------------------------------------
+     11. 知识库状态：线上跑的是示例库还是正式库，文案要跟着变
+     ---------------------------------------------------------- */
+  function bindIndexStatus() {
+    const title = document.getElementById("library-title");
+    const lede = document.getElementById("library-lede");
+    const oracleLede = document.getElementById("oracle-lede");
+    if (!title && !lede) return;
+
+    fetch("/api/health")
+      .then((r) => r.json())
+      .then((data) => {
+        const info = data.index || {};
+        if (info.source === "正式索引") return; // 正式库不用改文案
+
+        const chunks = info.chunks ? `${info.chunks} 块` : "若干块";
+        if (title) title.textContent = "示例资料，演示检索";
+        if (lede) {
+          lede.innerHTML =
+            `当前部署运行的是<strong>示例知识库</strong>（${chunks}），用于演示检索与出处标注。` +
+            `完整书库留在本地，不随仓库发布。`;
+        }
+        if (oracleLede) {
+          oracleLede.innerHTML =
+            `这里是<strong>示例资料</strong>的演示：问一句，看看它如何检索、作答、标注出处——` +
+            `查不到时它会直说没有，而不是编一个。`;
+        }
+      })
+      .catch(() => {});
+  }
+
   /* ---------------------------------------------------------- */
   const boot = () => {
     buildStars();
@@ -604,6 +635,7 @@
     bindLibrary(modal);
     bindOracle(modal);
     bindBooking();
+    bindIndexStatus();
   };
 
   if (document.readyState === "loading") {
