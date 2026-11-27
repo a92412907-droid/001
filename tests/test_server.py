@@ -5,6 +5,7 @@
 
 import http.client
 import json
+import os
 import sys
 import threading
 import unittest
@@ -18,10 +19,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import server  # noqa: E402
 
+# 测试期间必须断掉真实通知通道，否则跑一次测试就往手机上发一条。
+# 这几个变量一旦存在于环境里，llm.load_dotenv() 就不会用 .env 覆盖它们。
+_NO_NOTIFY = {
+    "LEAD_WEBHOOK": "",
+    "LEAD_EMAIL_TO": "",
+    "LEAD_SMTP_USER": "",
+    "LEAD_SMTP_PASS": "",
+}
+
 
 class ServerCase(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        cls._env = mock.patch.dict(os.environ, _NO_NOTIFY)
+        cls._env.start()
         cls.httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
         cls.port = cls.httpd.server_address[1]
         cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
@@ -29,6 +41,7 @@ class ServerCase(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
+        cls._env.stop()
         cls.httpd.shutdown()
         cls.httpd.server_close()
 

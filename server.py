@@ -583,6 +583,7 @@ def post_webhook(url: str, text: str, timeout: float = 8.0) -> None:
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
+            raw = resp.read().decode("utf-8", "replace")
             if not 200 <= resp.status < 300:
                 raise ServiceError("通知没发出去，请再试一次")
     except ServiceError:
@@ -591,6 +592,16 @@ def post_webhook(url: str, text: str, timeout: float = 8.0) -> None:
         # 细节留给服务端日志，别把 urlopen 的错误码丢到访客脸上
         sys.stderr.write(f"[webhook] {url} -> {exc}\n")
         raise ServiceError("通知没发出去，请再试一次")
+
+    # Server酱 出错时也回 HTTP 200，业务码藏在正文里，得看一眼
+    if "sctapi.ftqq.com" in urlparse(url).netloc.lower():
+        try:
+            payload = json.loads(raw)
+        except ValueError:
+            payload = {}
+        if payload.get("code") != 0:
+            sys.stderr.write(f"[serverchan] {raw[:200]}\n")
+            raise ServiceError("推送没成功，检查一下 Server酱 的额度是否用完")
 
 
 def booking(payload: dict) -> dict:
