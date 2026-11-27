@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    子夜星台 · SIDEREA NOCTE
    暗色秘境 / 观星台气质
    配色：午夜蓝紫 + 暗金 + 月光银
@@ -24,7 +24,7 @@
 
 *,*::before,*::after{box-sizing:border-box}
 
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;overflow-x:clip}
 
 body{
   margin:0;
@@ -134,7 +134,7 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,169,98,.26) #0a0818}
 }
 .mark-sub{
   font-family:var(--serif);font-size:.56rem;letter-spacing:.42em;
-  color:var(--gold-dim);text-transform:uppercase;
+  color:rgba(201,169,98,.78);text-transform:uppercase;
 }
 
 .nav{display:flex;align-items:center;gap:clamp(1rem,2.4vw,2.4rem)}
@@ -188,7 +188,7 @@ html{scrollbar-width:thin;scrollbar-color:rgba(201,169,98,.26) #0a0818}
   padding:3.2rem clamp(1.8rem,5vw,4.4rem);
 }
 .hero-inner::before{
-  content:"";position:absolute;inset:-6% -12%;z-index:-1;pointer-events:none;
+  content:"";position:absolute;inset:-4% -4%;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse 62% 58% at 50% 50%,
     rgba(13,11,30,.96) 0%,
     rgba(13,11,30,.90) 34%,
@@ -376,7 +376,7 @@ p{margin:0 0 1.15rem}
   font-family:var(--serif);font-size:.74rem;letter-spacing:.3em;
   color:rgba(201,169,98,.38);
 }
-.svc p{font-size:.9rem;color:rgba(232,228,240,.5);margin:0}
+.svc p{font-size:.9rem;color:rgba(232,228,240,.62);margin:0}
 
 /* ============================================================
    塔罗
@@ -458,7 +458,7 @@ p{margin:0 0 1.15rem}
 
 .deck-note{
   text-align:center;font-size:.72rem;letter-spacing:.2em;
-  color:rgba(232,228,240,.28);margin-top:2.6rem;
+  color:rgba(232,228,240,.54);margin-top:2.6rem;
 }
 
 /* ============================================================
@@ -466,7 +466,7 @@ p{margin:0 0 1.15rem}
    ============================================================ */
 .oracle-inner{max-width:720px;margin:0 auto;text-align:center}
 .oracle-lede{
-  font-size:.92rem;color:rgba(232,228,240,.5);
+  font-size:.92rem;color:rgba(232,228,240,.6);
   max-width:52ch;margin:0 auto 3rem;
 }
 
@@ -502,14 +502,14 @@ p{margin:0 0 1.15rem}
 }
 .oracle-status{
   margin-top:1.2rem;font-size:.72rem;letter-spacing:.24em;
-  color:rgba(201,169,98,.6);min-height:1.2em;
+  color:rgba(201,169,98,.82);min-height:1.2em;
 }
 
 /* ============================================================
    典籍
    ============================================================ */
 .library-lede{
-  font-size:.92rem;color:rgba(232,228,240,.5);
+  font-size:.92rem;color:rgba(232,228,240,.62);
   max-width:54ch;margin:0 auto;text-align:center;
 }
 
@@ -564,7 +564,7 @@ p{margin:0 0 1.15rem}
 }
 .topic .t-sub{
   font-size:.72rem;line-height:1.65;letter-spacing:.04em;
-  color:rgba(232,228,240,.36);
+  color:rgba(232,228,240,.58);
 }
 .topic .t-dot{
   width:5px;height:5px;border-radius:50%;margin-left:auto;
@@ -620,7 +620,7 @@ p{margin:0 0 1.15rem}
 
 .status{
   margin-top:1.4rem;font-size:.72rem;letter-spacing:.22em;
-  color:rgba(201,169,98,.62);min-height:1.2em;text-align:center;
+  color:rgba(201,169,98,.82);min-height:1.2em;text-align:center;
 }
 
 /* ============================================================
@@ -643,7 +643,7 @@ p{margin:0 0 1.15rem}
 .field-row{display:grid;grid-template-columns:1fr 1fr;gap:1.4rem}
 .field label{
   display:block;font-size:.62rem;letter-spacing:.34em;text-transform:uppercase;
-  color:rgba(232,228,240,.34);margin-bottom:.55rem;
+  color:rgba(232,228,240,.58);margin-bottom:.55rem;
 }
 .field input,.field select,.field textarea{
   width:100%;background:transparent;border:0;
@@ -683,7 +683,7 @@ p{margin:0 0 1.15rem}
 }
 .foot-meta{
   font-family:var(--serif);font-size:.66rem;letter-spacing:.24em;
-  color:rgba(232,228,240,.2);margin:0;
+  color:rgba(232,228,240,.58);margin:0;
 }
 
 /* ============================================================
@@ -695,6 +695,22 @@ html.js [data-reveal]{
   transition:opacity .8s var(--ease),transform .8s var(--ease);
 }
 html.js [data-reveal].in{opacity:1;transform:none}
+
+/* 键盘用户跳过导航 */
+.skip{
+  position:fixed;top:-100px;left:1rem;z-index:100;
+  padding:.7rem 1.2rem;background:#151129;color:var(--silver);
+  border:1px solid var(--gold-soft);font-size:.78rem;letter-spacing:.2em;
+  transition:top .3s var(--ease);
+}
+.skip:focus{top:1rem}
+
+/* 无 JS 时塔罗区的兜底说明 */
+.deck-fallback{
+  margin:2.4rem auto 0;max-width:52ch;text-align:center;
+  font-size:.85rem;line-height:1.9;color:rgba(232,228,240,.62);
+  border:1px dashed rgba(201,169,98,.28);padding:1.2rem 1.4rem;
+}
 
 /* ============================================================
    二十二张大牌
