@@ -95,7 +95,10 @@ def stream_chat(
     cfg = get_config()
     key = api_key or cfg["api_key"]
     if not key:
-        raise LLMError("还没有配置 API Key。请把 .env.example 复制成 .env，填上 API_KEY 后重启。")
+        raise LLMError(
+            "还没有配置 API Key。本地开发：把 .env.example 复制成 .env，填上 API_KEY；"
+            "线上部署：在平台的环境变量里加 API_KEY，然后重新部署。"
+        )
 
     model = model or cfg["model"]
     base_url = (base_url or cfg["base_url"]).rstrip("/")

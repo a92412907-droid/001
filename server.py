@@ -396,6 +396,34 @@ def astro_analysis(payload: dict) -> dict:
     }
 
 
+def health() -> dict:
+    """线上排障用：告诉调用方「Key 配没配上、知识库用的哪份」，不泄露密钥本身。"""
+    import llm
+
+    cfg = llm.get_config()
+    key = cfg["api_key"]
+    hint = f"{key[:5]}…{key[-4:]}" if len(key) > 12 else ""
+
+    try:
+        stats = get_retriever().stats
+        source = "正式索引" if INDEX.is_file() else "示例兜底"
+    except Exception:
+        stats, source = {}, "不可用"
+
+    return {
+        "ok": True,
+        "api_key_configured": bool(key),
+        "key_hint": hint,
+        "base": cfg["base_url"],
+        "model": cfg["model"],
+        "index": {
+            "chunks": stats.get("chunks"),
+            "docs": stats.get("docs"),
+            "source": source,
+        },
+    }
+
+
 def save_lead(payload: dict) -> dict:
     contact = str(payload.get("contact") or "").strip()
     if len(contact) < 4:
@@ -468,6 +496,9 @@ class Handler(SimpleHTTPRequestHandler):
         path = parsed.path
 
         try:
+            if path == "/api/health":
+                self._json(200, health())
+                return
             if path == "/api/topics":
                 self._json(200, {"topics": list_topics()})
                 return
