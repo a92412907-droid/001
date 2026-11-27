@@ -444,11 +444,16 @@ def health() -> dict:
             "source": source,
         },
         "lead_webhook_configured": bool(_webhook_url()),
+        "lead_email_configured": _email_ready(_email_config()),
     }
 
 
 class ServiceError(Exception):
-    """可预期的后端失败（配置缺失、外部推送失败），文案直接给前端看。"""
+    """可预期的后端失败（外部推送失败），文案直接给前端看。"""
+
+
+class NotConfigured(ServiceError):
+    """一个通知通道都没配。"""
 
 
 LEAD_WEBHOOK_ENV = "LEAD_WEBHOOK"
@@ -459,6 +464,82 @@ def _webhook_url() -> str:
 
     llm.load_dotenv(BASE / ".env")
     return os.getenv(LEAD_WEBHOOK_ENV, "").strip()
+
+
+def _email_config() -> dict:
+    """QQ 邮箱 / 163 / 任意 SMTP 都能用，默认按 QQ 邮箱的参数来。"""
+    import llm
+
+    llm.load_dotenv(BASE / ".env")
+    return {
+        "to": os.getenv("LEAD_EMAIL_TO", "").strip(),
+        "host": (os.getenv("LEAD_SMTP_HOST") or "smtp.qq.com").strip(),
+        "port": int(os.getenv("LEAD_SMTP_PORT") or 465),
+        "user": os.getenv("LEAD_SMTP_USER", "").strip(),
+        "password": os.getenv("LEAD_SMTP_PASS", "").strip(),
+    }
+
+
+def _email_ready(cfg: dict) -> bool:
+    return bool(cfg["to"] and cfg["user"] and cfg["password"])
+
+
+def send_email(cfg: dict, subject: str, text: str, timeout: float = 10.0) -> None:
+    import smtplib
+    from email.header import Header
+    from email.mime.text import MIMEText
+    from email.utils import formataddr
+
+    msg = MIMEText(text, "plain", "utf-8")
+    msg["Subject"] = Header(subject, "utf-8")
+    msg["From"] = formataddr((str(Header("子夜星台", "utf-8")), cfg["user"]))
+    msg["To"] = cfg["to"]
+
+    if cfg["port"] == 465:
+        server = smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=timeout)
+    else:
+        server = smtplib.SMTP(cfg["host"], cfg["port"], timeout=timeout)
+        server.starttls()
+
+    try:
+        server.login(cfg["user"], cfg["password"])
+        server.sendmail(cfg["user"], [cfg["to"]], msg.as_string())
+    finally:
+        try:
+            server.quit()
+        except Exception:
+            pass
+
+
+def notify(text: str) -> str:
+    """把一条通知推出去，返回实际用上的通道（webhook / email）。"""
+    url = _webhook_url()
+    cfg = _email_config()
+    has_email = _email_ready(cfg)
+    if not url and not has_email:
+        raise NotConfigured("还没配置通知通道")
+
+    delivered: list[str] = []
+    errors: list[str] = []
+
+    if url:
+        try:
+            post_webhook(url, text)
+            delivered.append("webhook")
+        except ServiceError as exc:
+            errors.append(str(exc))
+
+    if has_email:
+        try:
+            send_email(cfg, text.splitlines()[0], text)
+            delivered.append("email")
+        except Exception as exc:
+            sys.stderr.write(f"[email] {cfg['host']} -> {exc}\n")
+            errors.append("邮件没发出去")
+
+    if not delivered:
+        raise ServiceError(errors[0] if errors else "通知没发出去，请再试一次")
+    return ",".join(delivered)
 
 
 def _webhook_body(url: str, text: str) -> dict:
@@ -523,10 +604,6 @@ def booking(payload: dict) -> dict:
     topic = str(payload.get("topic") or "").strip()[:40]
     note = str(payload.get("msg") or "").strip()[:500]
 
-    url = _webhook_url()
-    if not url:
-        raise ServiceError("预约通道还没开通，请先通过其他方式联系我们")
-
     when = birth.isoformat() + (f" {clock}" if clock else "")
     lines = [
         "【新预约】子夜星台",
@@ -538,7 +615,10 @@ def booking(payload: dict) -> dict:
         lines.append(f"想说的话：{note}")
     lines.append(f"提交时间：{datetime.now(BIZ_TZ):%Y-%m-%d %H:%M}（北京时间）")
 
-    post_webhook(url, "\n".join(lines))
+    try:
+        notify("\n".join(lines))
+    except NotConfigured:
+        raise ServiceError("预约通道还没开通，请先通过其他方式联系我们")
 
     try:  # 留底属于锦上添花，不因为它失败就让用户重填
         get_store().add_lead(
@@ -583,7 +663,7 @@ def save_lead(payload: dict) -> dict:
     )
 
     url = _webhook_url()
-    if not url:
+    if not url and not _email_ready(_email_config()):
         return {"ok": True, "id": lead_id, "notified": False}
 
     lines = ["【新留资】子夜星台", f"方式：{contact}"]
@@ -596,8 +676,8 @@ def save_lead(payload: dict) -> dict:
         lines.append(f"备注：{note}")
     lines.append(f"时间：{datetime.now(BIZ_TZ):%Y-%m-%d %H:%M}（北京时间）")
 
-    post_webhook(url, "\n".join(lines))
-    return {"ok": True, "id": lead_id, "notified": True}
+    delivered = notify("\n".join(lines))
+    return {"ok": True, "id": lead_id, "notified": delivered}
 
 
 def answer_question(question: str, k: int = 4) -> dict:

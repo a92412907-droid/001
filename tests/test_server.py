@@ -169,6 +169,54 @@ class TestLeadApi(ServerCase):
         self.assertEqual(status, 503)
         self.assertIn("没发出去", json.loads(body)["error"])
 
+    def test_email_channel_delivers(self):
+        sent = {}
+
+        def fake_mail(cfg, subject, text, timeout=10.0):
+            sent["to"] = cfg["to"]
+            sent["subject"] = subject
+            sent["text"] = text
+
+        store = mock.Mock()
+        store.add_lead.return_value = 9
+        cfg = {"to": "me@qq.com", "host": "smtp.qq.com", "port": 465,
+               "user": "me@qq.com", "password": "authcode"}
+        with mock.patch.object(server, "_webhook_url", return_value=""), \
+             mock.patch.object(server, "_email_config", return_value=cfg), \
+             mock.patch.object(server, "send_email", fake_mail), \
+             mock.patch.object(server, "get_store", return_value=store):
+            status, body = self._post(
+                "/api/lead", {"contact": "wx_unit_test3", "source": "astro", "name": "林小满"}
+            )
+
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["notified"], "email")
+        self.assertEqual(sent["to"], "me@qq.com")
+        self.assertIn("新留资", sent["subject"])
+        for piece in ("wx_unit_test3", "astro", "林小满"):
+            self.assertIn(piece, sent["text"])
+
+    def test_webhook_down_still_delivers_by_email(self):
+        def broken(url, text, timeout=6.0):
+            raise server.ServiceError("通知没发出去，请再试一次")
+
+        def fake_mail(cfg, subject, text, timeout=10.0):
+            pass
+
+        store = mock.Mock()
+        store.add_lead.return_value = 10
+        cfg = {"to": "me@qq.com", "host": "smtp.qq.com", "port": 465,
+               "user": "me@qq.com", "password": "authcode"}
+        with mock.patch.object(server, "_webhook_url", return_value="https://example.com/hook"), \
+             mock.patch.object(server, "_email_config", return_value=cfg), \
+             mock.patch.object(server, "post_webhook", broken), \
+             mock.patch.object(server, "send_email", fake_mail), \
+             mock.patch.object(server, "get_store", return_value=store):
+            status, body = self._post("/api/lead", {"contact": "wx_unit_test4"})
+
+        self.assertEqual(status, 200, body)
+        self.assertEqual(json.loads(body)["notified"], "email")
+
 
 class TestAstroApi(ServerCase):
     def test_bad_date_rejected(self):
