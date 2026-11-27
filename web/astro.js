@@ -196,6 +196,18 @@
       return;
     }
 
+    // 上限是相对量：提交前重算一次，避免页面挂着跨过零点后放行
+    const limit = window.SiteDate ? window.SiteDate.refresh() : "";
+    const dateA = $("#a-date");
+    const dateB = $("#b-date");
+    const errA = window.SiteDate ? window.SiteDate.check(dateA.value, limit) : "";
+    const errB = window.SiteDate ? window.SiteDate.check(dateB.value, limit) : "";
+    if (errA || errB) {
+      status.textContent = errA ? `A 的${errA}` : `B 的${errB}`;
+      (errA ? dateA : dateB).focus();
+      return;
+    }
+
     const payload = {
       a: { date: $("#a-date").value, time: $("#a-time").value || "12:00", tz: 8, city: $("#a-city").value },
       b: { date: $("#b-date").value, time: $("#b-time").value || "12:00", tz: 8, city: $("#b-city").value },

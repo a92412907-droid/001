@@ -8,6 +8,7 @@ import json
 import sys
 import threading
 import unittest
+from datetime import date, datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote
@@ -145,6 +146,38 @@ class TestAstroApi(ServerCase):
             {"a": {"date": "1990-07-15", "city": "不存在市"}, "b": {"date": "1992-03-08"}},
         )
         self.assertEqual(status, 400)
+
+    def test_birth_date_beyond_limit_rejected(self):
+        too_late = (server.latest_birth_day() + timedelta(days=1)).isoformat()
+        status, body = self._post(
+            "/api/astro",
+            {"a": {"date": too_late}, "b": {"date": "1992-03-08"}},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("后天", json.loads(body)["error"])
+
+
+class TestBirthDateLimit(unittest.TestCase):
+    """出生日期上限：东八区日历的今天 + 2 天（含后天）。"""
+
+    TZ = timezone(timedelta(hours=8))
+
+    def test_two_days_ahead(self):
+        now = datetime(2026, 11, 27, 23, 30, tzinfo=self.TZ)
+        self.assertEqual(server.latest_birth_day(now), date(2026, 11, 29))
+
+    def test_crosses_month_end(self):
+        now = datetime(2026, 12, 31, 9, 0, tzinfo=self.TZ)
+        self.assertEqual(server.latest_birth_day(now), date(2027, 1, 2))
+
+    def test_utc_instant_uses_beijing_calendar(self):
+        # 该 UTC 时刻在北京已是 11-28，上限顺延到 11-30
+        now = datetime(2026, 11, 27, 20, 0, tzinfo=timezone.utc)
+        self.assertEqual(server.latest_birth_day(now), date(2026, 11, 30))
+
+    def test_naive_datetime_is_treated_as_beijing(self):
+        now = datetime(2026, 11, 27, 23, 30)
+        self.assertEqual(server.latest_birth_day(now), date(2026, 11, 29))
 
 
 class TestTarotApi(ServerCase):

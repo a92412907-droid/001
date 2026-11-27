@@ -17,7 +17,7 @@ import json
 import os
 import re
 import sys
-from datetime import datetime
+from datetime import date as date_cls, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -316,17 +316,37 @@ ASTRO_SYSTEM = """你是占星师，风格克制、具体、不宿命论。
 5. 结尾邀请对方补充关系背景，语气自然。"""
 
 
+BIZ_TZ = timezone(timedelta(hours=8), "UTC+8")
+BIRTH_DATE_MAX_AHEAD = 2  # 出生日期最晚可填到后天（含）
+
+
+def latest_birth_day(now: datetime | None = None) -> date_cls:
+    """出生日期上限：按东八区日历，今天 + 2 天（含后天）。
+
+    前端 web/dates.js 用同一口径计算，两处必须一致。
+    这里再校验一次，因为前端限制可以被直接调接口绕过。
+    """
+    ref = now if now is not None else datetime.now(BIZ_TZ)
+    if ref.tzinfo is None:
+        ref = ref.replace(tzinfo=BIZ_TZ)
+    return ref.astimezone(BIZ_TZ).date() + timedelta(days=BIRTH_DATE_MAX_AHEAD)
+
+
 def astro_analysis(payload: dict) -> dict:
     import astro as astro_mod
 
     def parse_person(key: str) -> dict:
         raw = payload.get(key) or {}
-        date = str(raw.get("date") or "").strip()
+        raw_date = str(raw.get("date") or "").strip()
         try:
-            year, month, day = (int(x) for x in date.split("-"))
-            datetime(year, month, day)
+            year, month, day = (int(x) for x in raw_date.split("-"))
+            birth = date_cls(year, month, day)
         except (ValueError, TypeError):
             raise ValueError(f"{key} 的生日格式应为 YYYY-MM-DD")
+
+        limit = latest_birth_day()
+        if birth > limit:
+            raise ValueError(f"{key} 的生日不能晚于 {limit.isoformat()}（含后天）")
 
         clock = str(raw.get("time") or "12:00")
         try:

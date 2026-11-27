@@ -451,6 +451,13 @@
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+      const dateEl = form.querySelector("#f-date");
+      const dateErr = window.SiteDate ? window.SiteDate.check(dateEl.value) : "";
+      if (dateErr) {
+        status.textContent = dateErr;
+        dateEl.focus();
+        return;
+      }
       const name = form.querySelector("#f-name").value.trim();
       status.textContent = name
         ? `已记下，${name}。两个工作日内会收到回信。`
