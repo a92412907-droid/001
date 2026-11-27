@@ -442,14 +442,15 @@
   }
 
   /* ----------------------------------------------------------
-     7. 预约表单（前端演示，不发送）
+     7. 预约表单 → /api/booking → 推送到 LEAD_WEBHOOK
      ---------------------------------------------------------- */
   function bindBooking() {
     const form = document.getElementById("booking-form");
     if (!form) return;
     const status = document.getElementById("form-status");
+    const btn = form.querySelector('button[type="submit"]');
 
-    form.addEventListener("submit", (e) => {
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
       const dateEl = form.querySelector("#f-date");
       const dateErr = window.SiteDate ? window.SiteDate.check(dateEl.value) : "";
@@ -458,13 +459,38 @@
         dateEl.focus();
         return;
       }
-      const name = form.querySelector("#f-name").value.trim();
-      status.textContent = name
-        ? `已记下，${name}。两个工作日内会收到回信。`
-        : "已记下，两个工作日内会收到回信。";
-      form.querySelectorAll("input, select, textarea, button").forEach((el) => {
-        el.disabled = true;
-      });
+
+      const payload = {
+        name: form.querySelector("#f-name").value.trim(),
+        date: dateEl.value,
+        time: form.querySelector("#f-time").value || "",
+        place: form.querySelector("#f-place").value.trim(),
+        topic: form.querySelector("#f-topic").value,
+        msg: form.querySelector("#f-msg").value.trim(),
+      };
+
+      btn.disabled = true;
+      status.textContent = "正在送出…";
+      try {
+        const res = await fetch("/api/booking", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          status.textContent = data.error || "没送出去，稍后再试。";
+          btn.disabled = false;
+          return;
+        }
+        status.textContent = `已记下，${payload.name}。两个工作日内会收到回信。`;
+        form.querySelectorAll("input, select, textarea, button").forEach((el) => {
+          el.disabled = true;
+        });
+      } catch (err) {
+        status.textContent = "网络不通，稍后再试。";
+        btn.disabled = false;
+      }
     });
   }
 

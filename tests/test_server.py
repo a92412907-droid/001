@@ -11,6 +11,7 @@ import unittest
 from datetime import date, datetime, timedelta, timezone
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -178,6 +179,65 @@ class TestBirthDateLimit(unittest.TestCase):
     def test_naive_datetime_is_treated_as_beijing(self):
         now = datetime(2026, 11, 27, 23, 30)
         self.assertEqual(server.latest_birth_day(now), date(2026, 11, 29))
+
+
+class TestBookingApi(ServerCase):
+    """预约表单：校验 → 推送到 LEAD_WEBHOOK。"""
+
+    GOOD = {"name": "张三", "date": "1990-07-15", "time": "03:20", "place": "杭州",
+            "topic": "本命盘解读", "msg": "想问工作"}
+
+    def test_missing_name_rejected(self):
+        status, body = self._post("/api/booking", {"date": "1990-07-15"})
+        self.assertEqual(status, 400)
+        self.assertIn("称呼", json.loads(body)["error"])
+
+    def test_future_date_rejected(self):
+        too_late = (server.latest_birth_day() + timedelta(days=1)).isoformat()
+        status, body = self._post("/api/booking", {"name": "张三", "date": too_late})
+        self.assertEqual(status, 400)
+        self.assertIn("后天", json.loads(body)["error"])
+
+    def test_bad_time_rejected(self):
+        status, body = self._post("/api/booking", {"name": "张三", "date": "1990-07-15", "time": "25:99"})
+        self.assertEqual(status, 400)
+        self.assertIn("出生时间", json.loads(body)["error"])
+
+    def test_unconfigured_webhook_is_reported(self):
+        with mock.patch.object(server, "_webhook_url", return_value=""):
+            status, body = self._post("/api/booking", {"name": "张三", "date": "1990-07-15"})
+        self.assertEqual(status, 503)
+        self.assertIn("预约通道", json.loads(body)["error"])
+
+    def test_message_is_pushed_to_webhook(self):
+        sent = {}
+
+        def fake_post(url, text, timeout=6.0):
+            sent["url"] = url
+            sent["text"] = text
+
+        store = mock.Mock()
+        with mock.patch.object(server, "_webhook_url", return_value="https://example.com/hook"), \
+             mock.patch.object(server, "post_webhook", fake_post), \
+             mock.patch.object(server, "get_store", return_value=store):
+            status, body = self._post("/api/booking", self.GOOD)
+
+        self.assertEqual(status, 200, body)
+        self.assertEqual(sent["url"], "https://example.com/hook")
+        for piece in ("张三", "1990-07-15 03:20", "杭州", "本命盘解读", "想问工作"):
+            self.assertIn(piece, sent["text"])
+        store.add_lead.assert_called_once()
+
+    def test_webhook_body_per_platform(self):
+        wecom = server._webhook_body("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=x", "hi")
+        self.assertEqual(wecom["msgtype"], "text")
+        self.assertEqual(wecom["text"]["content"], "hi")
+
+        feishu = server._webhook_body("https://open.feishu.cn/open-apis/bot/v2/hook/x", "hi")
+        self.assertEqual(feishu["msg_type"], "text")
+
+        generic = server._webhook_body("https://example.com/hook", "hi")
+        self.assertEqual(generic, {"text": "hi"})
 
 
 class TestTarotApi(ServerCase):

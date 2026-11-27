@@ -17,6 +17,7 @@ import json
 import os
 import re
 import sys
+import urllib.request
 from datetime import date as date_cls, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -442,7 +443,120 @@ def health() -> dict:
             "docs": stats.get("docs"),
             "source": source,
         },
+        "lead_webhook_configured": bool(_webhook_url()),
     }
+
+
+class ServiceError(Exception):
+    """可预期的后端失败（配置缺失、外部推送失败），文案直接给前端看。"""
+
+
+LEAD_WEBHOOK_ENV = "LEAD_WEBHOOK"
+
+
+def _webhook_url() -> str:
+    import llm
+
+    llm.load_dotenv(BASE / ".env")
+    return os.getenv(LEAD_WEBHOOK_ENV, "").strip()
+
+
+def _webhook_body(url: str, text: str) -> dict:
+    """按接收端的习惯拼 payload：企业微信 / 飞书 / 通用。"""
+    host = urlparse(url).netloc
+    if "qyapi.weixin.qq.com" in host:  # 企业微信群机器人
+        return {"msgtype": "text", "text": {"content": text}}
+    if "feishu.cn" in host or "larkoffice.com" in host:  # 飞书自定义机器人
+        return {"msg_type": "text", "content": {"text": text}}
+    return {"text": text}  # 通用：只认一个 text 字段
+
+
+def post_webhook(url: str, text: str, timeout: float = 6.0) -> None:
+    body = json.dumps(_webhook_body(url, text), ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=body, headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if not 200 <= resp.status < 300:
+                raise ServiceError("通知没发出去，请再试一次")
+    except ServiceError:
+        raise
+    except Exception as exc:
+        # 细节留给服务端日志，别把 urlopen 的错误码丢到访客脸上
+        sys.stderr.write(f"[webhook] {url} -> {exc}\n")
+        raise ServiceError("通知没发出去，请再试一次")
+
+
+def booking(payload: dict) -> dict:
+    """预约表单：校验 → 推送到 LEAD_WEBHOOK → 本地留一份底。
+
+    容器里的 SQLite 不持久，所以真正的收件通道是 webhook，
+    本地留底只为开发时排查，失败也不影响返回。
+    """
+    name = str(payload.get("name") or "").strip()
+    if not name:
+        raise ValueError("请填一个称呼")
+    if len(name) > 40:
+        raise ValueError("称呼太长了")
+
+    raw_date = str(payload.get("date") or "").strip()
+    try:
+        year, month, day = (int(x) for x in raw_date.split("-"))
+        birth = date_cls(year, month, day)
+    except (ValueError, TypeError):
+        raise ValueError("出生日期格式应为 YYYY-MM-DD")
+
+    limit = latest_birth_day()
+    if birth > limit:
+        raise ValueError(f"出生日期不能晚于 {limit.isoformat()}（含后天）")
+
+    clock = str(payload.get("time") or "").strip()
+    if clock:
+        try:
+            hour, minute = (int(x) for x in clock.split(":")[:2])
+            datetime(2000, 1, 1, hour, minute)
+        except (ValueError, TypeError):
+            raise ValueError("出生时间格式应为 HH:MM")
+
+    place = str(payload.get("place") or "").strip()[:40]
+    topic = str(payload.get("topic") or "").strip()[:40]
+    note = str(payload.get("msg") or "").strip()[:500]
+
+    url = _webhook_url()
+    if not url:
+        raise ServiceError("预约通道还没开通，请先通过其他方式联系我们")
+
+    when = birth.isoformat() + (f" {clock}" if clock else "")
+    lines = [
+        "【新预约】子夜星台",
+        f"称呼：{name}",
+        f"出生：{when}" + (f" · {place}" if place else ""),
+        f"方向：{topic or '未选'}",
+    ]
+    if note:
+        lines.append(f"想说的话：{note}")
+    lines.append(f"提交时间：{datetime.now(BIZ_TZ):%Y-%m-%d %H:%M}（北京时间）")
+
+    post_webhook(url, "\n".join(lines))
+
+    try:  # 留底属于锦上添花，不因为它失败就让用户重填
+        get_store().add_lead(
+            contact=name,
+            name=name,
+            intent=topic,
+            source="booking",
+            payload={
+                "date": birth.isoformat(),
+                "time": clock,
+                "place": place,
+                "msg": note,
+            },
+        )
+    except Exception:
+        pass
+
+    return {"ok": True, "name": name}
 
 
 def save_lead(payload: dict) -> dict:
@@ -568,6 +682,7 @@ class Handler(SimpleHTTPRequestHandler):
             "/api/tarot": self._handle_tarot,
             "/api/astro": self._handle_astro,
             "/api/lead": self._handle_lead,
+            "/api/booking": self._handle_booking,
         }
         handler = handlers.get(path)
         if handler is None:
@@ -583,6 +698,8 @@ class Handler(SimpleHTTPRequestHandler):
             status, body = handler(payload)
         except ValueError as exc:
             status, body = 400, {"error": str(exc)}
+        except ServiceError as exc:
+            status, body = 503, {"error": str(exc)}
         except KeyError as exc:
             status, body = 400, {"error": str(exc).strip("'\"")}
         except FileNotFoundError:
@@ -611,6 +728,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _handle_lead(self, payload: dict) -> tuple[int, dict]:
         return 200, save_lead(payload)
+
+    def _handle_booking(self, payload: dict) -> tuple[int, dict]:
+        return 200, booking(payload)
 
     def log_message(self, fmt: str, *args) -> None:
         """静态资源不刷屏，只记录接口调用和错误。
