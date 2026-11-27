@@ -400,6 +400,7 @@ def health() -> dict:
     """线上排障用：告诉调用方「Key 配没配上、知识库用的哪份」，不泄露密钥本身。"""
     import llm
 
+    llm.load_dotenv(BASE / ".env")  # 本地靠 .env，线上靠环境变量
     cfg = llm.get_config()
     key = cfg["api_key"]
     hint = f"{key[:5]}…{key[-4:]}" if len(key) > 12 else ""
