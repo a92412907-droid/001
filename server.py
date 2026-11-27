@@ -560,17 +560,44 @@ def booking(payload: dict) -> dict:
 
 
 def save_lead(payload: dict) -> dict:
+    """结果页的「留个联系方式」：先入库，再推一条到 LEAD_WEBHOOK。
+
+    容器里的库不持久，所以配了通道就以通道成功为准；
+    没配通道时只在本地入库，返回 ``notified=False``。
+    """
     contact = str(payload.get("contact") or "").strip()
     if len(contact) < 4:
         raise ValueError("请填写微信号或手机号")
+
+    name = str(payload.get("name") or "").strip()[:40]
+    intent = str(payload.get("intent") or "").strip()[:80]
+    source = str(payload.get("source") or "site").strip()[:40]
+    note = str(payload.get("note") or "").strip()[:500]
+
     lead_id = get_store().add_lead(
         contact=contact,
-        name=str(payload.get("name") or ""),
-        intent=str(payload.get("intent") or ""),
-        source=str(payload.get("source") or "site"),
-        payload={"note": str(payload.get("note") or "")[:500]},
+        name=name,
+        intent=intent,
+        source=source,
+        payload={"note": note},
     )
-    return {"ok": True, "id": lead_id}
+
+    url = _webhook_url()
+    if not url:
+        return {"ok": True, "id": lead_id, "notified": False}
+
+    lines = ["【新留资】子夜星台", f"方式：{contact}"]
+    if name:
+        lines.append(f"称呼：{name}")
+    lines.append(f"来源：{source}")
+    if intent:
+        lines.append(f"想做：{intent}")
+    if note:
+        lines.append(f"备注：{note}")
+    lines.append(f"时间：{datetime.now(BIZ_TZ):%Y-%m-%d %H:%M}（北京时间）")
+
+    post_webhook(url, "\n".join(lines))
+    return {"ok": True, "id": lead_id, "notified": True}
 
 
 def answer_question(question: str, k: int = 4) -> dict:

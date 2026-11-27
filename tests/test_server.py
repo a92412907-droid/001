@@ -130,6 +130,44 @@ class TestLeadApi(ServerCase):
         data = json.loads(body)
         self.assertTrue(data["ok"])
         self.assertGreater(data["id"], 0)
+        self.assertFalse(data["notified"])  # 没配通道时只入库
+
+    def test_lead_is_pushed_to_webhook(self):
+        sent = {}
+
+        def fake_post(url, text, timeout=6.0):
+            sent["text"] = text
+
+        store = mock.Mock()
+        store.add_lead.return_value = 7
+        with mock.patch.object(server, "_webhook_url", return_value="https://example.com/hook"), \
+             mock.patch.object(server, "post_webhook", fake_post), \
+             mock.patch.object(server, "get_store", return_value=store):
+            status, body = self._post(
+                "/api/lead",
+                {"name": "林小满", "contact": "wx_linxiaoman", "intent": "合盘", "source": "astro"},
+            )
+
+        self.assertEqual(status, 200, body)
+        self.assertTrue(json.loads(body)["notified"])
+        for piece in ("wx_linxiaoman", "astro", "林小满", "合盘"):
+            self.assertIn(piece, sent["text"])
+
+    def test_lead_reports_failure_when_push_fails(self):
+        def broken(url, text, timeout=6.0):
+            raise server.ServiceError("通知没发出去，请再试一次")
+
+        store = mock.Mock()
+        store.add_lead.return_value = 8
+        with mock.patch.object(server, "_webhook_url", return_value="https://example.com/hook"), \
+             mock.patch.object(server, "post_webhook", broken), \
+             mock.patch.object(server, "get_store", return_value=store):
+            status, body = self._post(
+                "/api/lead", {"contact": "wx_unit_test2", "source": "tarot"}
+            )
+
+        self.assertEqual(status, 503)
+        self.assertIn("没发出去", json.loads(body)["error"])
 
 
 class TestAstroApi(ServerCase):
