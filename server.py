@@ -180,6 +180,28 @@ def get_essay(slug: str) -> dict:
     }
 
 
+def get_excerpt(name: str, count: int = 2) -> dict:
+    """取某本书的几段原文，供书脊点击后预览。"""
+    retriever = get_retriever()
+    picked = []
+    for chunk in retriever.chunks:
+        label = chunk.source_label.split(" · 第")[0]
+        if label != name:
+            continue
+        text = chunk.text.strip()
+        if len(text) < 60:
+            continue
+        picked.append({"text": text[:320], "label": chunk.source_label})
+        if len(picked) >= count:
+            break
+
+    if not picked:
+        raise KeyError("没有这本书")
+
+    total = sum(1 for c in retriever.chunks if c.source_label.split(" · 第")[0] == name)
+    return {"title": name, "chunks": total, "excerpts": picked}
+
+
 def answer_question(question: str, k: int = 4) -> dict:
     import llm
     import rag
@@ -228,6 +250,13 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             if path == "/api/books":
                 self._json(200, {"books": list_books()})
+                return
+            if path == "/api/excerpt":
+                name = (parse_qs(parsed.query).get("title") or [""])[0]
+                if not name:
+                    self._json(400, {"error": "缺少 title"})
+                    return
+                self._json(200, get_excerpt(name))
                 return
             if path == "/api/essay":
                 slug = (parse_qs(parsed.query).get("slug") or [""])[0]

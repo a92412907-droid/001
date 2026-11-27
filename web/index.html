@@ -98,7 +98,7 @@
   <h2 class="center" data-reveal>三种进入夜空的方式</h2>
 
   <div class="cards-3">
-    <article class="svc" data-reveal>
+    <article class="svc" data-reveal role="button" tabindex="0">
       <svg class="svc-icon" viewBox="0 0 48 48" aria-hidden="true">
         <circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/>
         <path d="M24 7v6M24 35v6M7 24h6M35 24h6"/>
@@ -109,7 +109,7 @@
       <p>以出生时刻的星图为据，梳理天赋、惯性与此生的功课。两小时，一份手写笔记。</p>
     </article>
 
-    <article class="svc" data-reveal>
+    <article class="svc" data-reveal role="button" tabindex="0">
       <svg class="svc-icon" viewBox="0 0 48 48" aria-hidden="true">
         <rect x="14" y="8" width="20" height="30" rx="2"/>
         <path d="M20 8v30M28 8v30"/>
@@ -120,7 +120,7 @@
       <p>针对一个具体而清晰的问题，抽牌、对话、落回现实。适合正在做选择的时刻。</p>
     </article>
 
-    <article class="svc" data-reveal>
+    <article class="svc" data-reveal role="button" tabindex="0">
       <svg class="svc-icon" viewBox="0 0 48 48" aria-hidden="true">
         <path d="M8 34c6-14 12-20 16-20s10 6 16 20"/>
         <path d="M8 34h32"/>
@@ -139,49 +139,8 @@
   <p class="eyebrow center" data-reveal>大 阿 尔 卡 纳</p>
   <h2 class="center" data-reveal>牌面是镜子，不是判决</h2>
 
-  <div class="deck">
-    <figure class="tcard" data-reveal>
-      <div class="tcard-face">
-        <span class="tcard-no">0</span>
-        <span class="tcard-name">愚 者</span>
-        <span class="tcard-en">The Fool</span>
-        <span class="tcard-glyph">✦</span>
-      </div>
-    </figure>
-    <figure class="tcard" data-reveal>
-      <div class="tcard-face">
-        <span class="tcard-no">II</span>
-        <span class="tcard-name">女 祭 司</span>
-        <span class="tcard-en">The High Priestess</span>
-        <span class="tcard-glyph">☾</span>
-      </div>
-    </figure>
-    <figure class="tcard" data-reveal>
-      <div class="tcard-face">
-        <span class="tcard-no">VI</span>
-        <span class="tcard-name">恋 人</span>
-        <span class="tcard-en">The Lovers</span>
-        <span class="tcard-glyph">✧</span>
-      </div>
-    </figure>
-    <figure class="tcard" data-reveal>
-      <div class="tcard-face">
-        <span class="tcard-no">XVII</span>
-        <span class="tcard-name">星 星</span>
-        <span class="tcard-en">The Star</span>
-        <span class="tcard-glyph">✶</span>
-      </div>
-    </figure>
-    <figure class="tcard" data-reveal>
-      <div class="tcard-face">
-        <span class="tcard-no">XVIII</span>
-        <span class="tcard-name">月 亮</span>
-        <span class="tcard-en">The Moon</span>
-        <span class="tcard-glyph">☽</span>
-      </div>
-    </figure>
-  </div>
-  <p class="deck-note" data-reveal>牌面为示意，实物为手工丝网印制的第七版。</p>
+  <div class="deck" id="deck" aria-label="大阿尔卡纳二十二张"></div>
+  <p class="deck-note" data-reveal>点开任意一张，看它的正位与逆位。牌面为手绘，构成参考韦特体系。</p>
 </section>
 
 <div class="rule" data-reveal aria-hidden="true">
@@ -301,6 +260,20 @@
   <p class="foot-meta">© 2026 · 观星台第二十三夜 · 保留所有权利</p>
 </footer>
 
+<!-- ============ 详情浮层 ============ -->
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" id="modal-close" type="button" aria-label="关闭详情">×</button>
+    <div class="modal-art" id="modal-art"></div>
+    <div class="modal-body">
+      <p class="modal-kicker" id="modal-kicker"></p>
+      <h3 class="modal-title" id="modal-title"></h3>
+      <div class="modal-desc" id="modal-desc"></div>
+    </div>
+  </div>
+</div>
+
+<script src="deck.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

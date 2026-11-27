@@ -10,6 +10,7 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -91,6 +92,25 @@ class TestAskApi(ServerCase):
     def test_unknown_post_route(self):
         status, _ = self._post("/api/nope", {"question": "x"})
         self.assertEqual(status, 404)
+
+
+class TestExcerptApi(ServerCase):
+    def test_known_book_returns_excerpts(self):
+        status, body = self._get("/api/excerpt?title=" + quote("风水问答"))
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        self.assertEqual(data["title"], "风水问答")
+        self.assertGreater(len(data["excerpts"]), 0)
+        self.assertIn("label", data["excerpts"][0])
+
+    def test_unknown_book_returns_404(self):
+        status, body = self._get("/api/excerpt?title=" + quote("不存在的书"))
+        self.assertEqual(status, 404)
+        self.assertIn("error", json.loads(body))
+
+    def test_missing_title_returns_400(self):
+        status, _ = self._get("/api/excerpt")
+        self.assertEqual(status, 400)
 
 
 if __name__ == "__main__":

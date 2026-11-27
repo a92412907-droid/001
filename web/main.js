@@ -287,7 +287,7 @@
   /* ----------------------------------------------------------
      6b. 典籍：书脊 + 栏目 + 阅读区
      ---------------------------------------------------------- */
-  function bindLibrary() {
+  function bindLibrary(modal) {
     const topicsEl = document.getElementById("topics");
     if (!topicsEl) return;
 
@@ -306,10 +306,48 @@
         (data.books || []).forEach((book) => {
           const spine = document.createElement("div");
           spine.className = "spine";
+          spine.tabIndex = 0;
+          spine.setAttribute("role", "button");
+          spine.setAttribute("aria-label", `${book.title}，查看原文片段`);
           const ratio = Math.min(1, book.chars / 240000);
           spine.style.height = `${Math.round(96 + ratio * 96)}px`;
           spine.textContent = book.title;
           spine.title = `${book.title} · ${book.chunks} 张卡片`;
+
+          const openBook = async () => {
+            status.textContent = "正在翻书…";
+            try {
+              const res = await fetch(`/api/excerpt?title=${encodeURIComponent(book.title)}`);
+              const data = await res.json();
+              if (!res.ok) {
+                status.textContent = data.error || "这本书暂时打不开。";
+                return;
+              }
+              status.textContent = "";
+              modal.open({
+                kicker: "藏书 · 原文片段",
+                title: `${data.title}`,
+                html:
+                  `<p>共 ${data.chunks} 张卡片。以下为其中两段原文：</p>` +
+                  data.excerpts
+                    .map(
+                      (ex) =>
+                        `<h4>${ex.label}</h4><p style="font-family:var(--serif);font-size:.95rem;line-height:2">${ex.text}…</p>`
+                    )
+                    .join(""),
+              });
+            } catch (err) {
+              status.textContent = "连不上典籍库。";
+            }
+          };
+
+          spine.addEventListener("click", openBook);
+          spine.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              openBook();
+            }
+          });
           shelf.appendChild(spine);
         });
       })
@@ -390,15 +428,144 @@
     });
   }
 
+  /* ----------------------------------------------------------
+     8. 通用浮层
+     ---------------------------------------------------------- */
+  function bindModal() {
+    const overlay = document.getElementById("overlay");
+    const art = document.getElementById("modal-art");
+    const kicker = document.getElementById("modal-kicker");
+    const title = document.getElementById("modal-title");
+    const desc = document.getElementById("modal-desc");
+    const closeBtn = document.getElementById("modal-close");
+    let lastFocus = null;
+
+    function open(payload) {
+      lastFocus = document.activeElement;
+      art.innerHTML = payload.art || "";
+      kicker.textContent = payload.kicker || "";
+      title.textContent = payload.title || "";
+      desc.innerHTML = payload.html || "";
+      overlay.hidden = false;
+      document.body.style.overflow = "hidden";
+      closeBtn.focus();
+    }
+
+    function close() {
+      if (overlay.hidden) return;
+      overlay.hidden = true;
+      document.body.style.overflow = "";
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+
+    closeBtn.addEventListener("click", close);
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") close();
+    });
+
+    return { open, close };
+  }
+
+  /* ----------------------------------------------------------
+     9. 二十二张大牌
+     ---------------------------------------------------------- */
+  function bindDeck(modal) {
+    const host = document.getElementById("deck");
+    if (!host || !window.DECK) return;
+
+    window.DECK.forEach((card) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tcard";
+      btn.setAttribute("aria-label", `${card.name} ${card.en}，查看牌义`);
+      btn.innerHTML = window.renderCardSVG(card);
+      btn.addEventListener("click", () => {
+        modal.open({
+          art: window.renderCardSVG(card),
+          kicker: `大阿尔卡纳 · ${card.no}`,
+          title: `${card.name} · ${card.en}`,
+          html: `
+            <h4>关键词</h4>
+            <p>${card.key.map((k) => `<span class="tag">${k}</span>`).join("")}</p>
+            <h4>正位</h4>
+            <p>${card.up}</p>
+            <h4>逆位</h4>
+            <p>${card.rev}</p>
+            <h4>画面</h4>
+            <p>${card.scene}</p>`,
+        });
+      });
+      host.appendChild(btn);
+    });
+  }
+
+  /* ----------------------------------------------------------
+     10. 服务卡：点开看细节
+     ---------------------------------------------------------- */
+  const SERVICES = [
+    {
+      kicker: "服务 · 01",
+      title: "本命盘解读",
+      html: `<h4>你会拿到什么</h4>
+        <p>一份约 40 页的手写笔记：星盘图、行星落位、主要相位，以及它们对应的天赋与惯性。</p>
+        <h4>形式</h4>
+        <ul><li>时长：120 分钟，线下或视频</li><li>需要：出生年月日、尽量精确到分钟的时间、出生城市</li><li>交付：面谈后一周内寄出纸质笔记</li></ul>
+        <h4>适合谁</h4>
+        <p>正在某个岔路口，想先弄清自己在哪的人。不适合只想要一句吉凶的人。</p>`,
+    },
+    {
+      kicker: "服务 · 02",
+      title: "塔罗咨询",
+      html: `<h4>你会拿到什么</h4>
+        <p>一次围绕单一问题的对话。抽牌只是引子，大部分时间在把牌面译成你听得懂的处境。</p>
+        <h4>形式</h4>
+        <ul><li>时长：60 分钟</li><li>需要：一个具体的问题（不是「我的运势如何」）</li><li>牌阵：三张或凯尔特十字，视问题而定</li></ul>
+        <h4>适合谁</h4>
+        <p>正在做选择的人。牌不会替你做决定，它负责把你已知但没说出口的部分摆到桌上。</p>`,
+    },
+    {
+      kicker: "服务 · 03",
+      title: "流年推演",
+      html: `<h4>你会拿到什么</h4>
+        <p>未来十二个月的节律图：哪几个月适合推进、哪几个月适合收敛，以及各个关口要注意什么。</p>
+        <h4>形式</h4>
+        <ul><li>时长：90 分钟</li><li>需要：同本命盘，外加近一年的主要事件</li><li>交付：一份时间轴，可带回去对照</li></ul>
+        <h4>适合谁</h4>
+        <p>要排一年计划的人。它的价值不在预测，而在让你知道什么时候不必硬推。</p>`,
+    },
+  ];
+
+  function bindServices(modal) {
+    document.querySelectorAll(".svc").forEach((el, index) => {
+      const data = SERVICES[index];
+      if (!data) return;
+      const fire = () => modal.open({ ...data, art: "" });
+      el.addEventListener("click", fire);
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          fire();
+        }
+      });
+    });
+  }
+
   /* ---------------------------------------------------------- */
   const boot = () => {
     buildStars();
     buildAstrolabe();
+    bindHeader();
+
+    const modal = bindModal();
     bindPointer();
     bindReveal();
     bindTilt();
-    bindHeader();
-    bindLibrary();
+    bindDeck(modal);
+    bindServices(modal);
+    bindLibrary(modal);
     bindOracle();
     bindBooking();
   };
