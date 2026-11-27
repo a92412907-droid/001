@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>子夜星台 · SIDEREA NOCTE</title>
+<meta name="description" content="占星、塔罗与命盘解读。以星象为引，照见自己所处的位置。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Cinzel:wght@400;500&family=Noto+Serif+SC:wght@200;300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+
+<!-- ============ 背景层 ============ -->
+<div class="sky" aria-hidden="true">
+  <div class="sky-layer" data-depth="0.10" id="stars-far"></div>
+  <div class="sky-layer" data-depth="0.24" id="stars-mid"></div>
+  <div class="sky-layer" data-depth="0.44" id="stars-near"></div>
+  <div class="moonbeam"></div>
+  <div class="vignette"></div>
+</div>
+
+<div class="cursor-glow" aria-hidden="true"></div>
+
+<!-- ============ 导航 ============ -->
+<header class="site-head">
+  <a class="mark" href="#top">
+    <span class="mark-name">子夜星台</span>
+    <span class="mark-sub">SIDEREA NOCTE</span>
+  </a>
+  <nav class="nav">
+    <a href="#about">理念</a>
+    <a href="#services">服务</a>
+    <a href="#tarot">塔罗</a>
+    <a href="#oracle">问卜</a>
+    <a class="nav-cta" href="#booking">预约</a>
+  </nav>
+</header>
+
+<!-- ============ ① 首屏 ============ -->
+<section class="hero" id="top">
+  <div class="astrolabe-wrap" aria-hidden="true">
+    <div class="astrolabe" id="astrolabe"></div>
+  </div>
+
+  <div class="hero-inner">
+    <p class="eyebrow" data-reveal>观 星 台 · 第 二 十 三 夜</p>
+    <h1 data-reveal>子夜星台</h1>
+    <p class="hero-line" data-reveal>
+      以星象为引，照见你所处的位置。<br>
+      不预言命运，只辨认节律。
+    </p>
+    <div class="hero-actions" data-reveal>
+      <a class="btn btn-gold" href="#booking">预约一次解读</a>
+      <a class="btn btn-ghost" href="#services">浏览服务</a>
+    </div>
+  </div>
+
+  <div class="scroll-hint" aria-hidden="true">
+    <span></span>
+    向下
+  </div>
+</section>
+
+<!-- ============ ② 理念 ============ -->
+<section class="section about" id="about">
+  <div class="about-inner">
+    <div class="vtl" aria-hidden="true"></div>
+    <div class="about-body">
+      <p class="eyebrow" data-reveal>关 于</p>
+      <h2 data-reveal>在正确的时刻，<br>问正确的问题。</h2>
+      <p data-reveal>
+        星盘不决定你会遇见谁，它描述的是你与时间相处的方式。
+        我们在意的不是「你将会怎样」，而是「你此刻站在哪里」——
+        因为位置清楚了，方向才谈得上。
+      </p>
+      <p data-reveal>
+        每一次解读都从一份精确的出生时刻开始，回到那个夜晚的天空，
+        再看它如何一路走到今天。缓慢、克制、不喧哗。
+      </p>
+      <p class="signature" data-reveal>—— 子夜星台 · 主理</p>
+    </div>
+  </div>
+</section>
+
+<div class="rule" data-reveal aria-hidden="true">
+  <span class="rule-line"></span>
+  <span class="rule-mark">☾</span>
+  <span class="rule-line"></span>
+</div>
+
+<!-- ============ ③ 服务 ============ -->
+<section class="section services" id="services">
+  <p class="eyebrow center" data-reveal>服 务</p>
+  <h2 class="center" data-reveal>三种进入夜空的方式</h2>
+
+  <div class="cards-3">
+    <article class="svc" data-reveal>
+      <svg class="svc-icon" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="9"/>
+        <path d="M24 7v6M24 35v6M7 24h6M35 24h6"/>
+        <circle cx="24" cy="24" r="1.6" class="dot"/>
+      </svg>
+      <span class="svc-no">01</span>
+      <h3>本命盘解读</h3>
+      <p>以出生时刻的星图为据，梳理天赋、惯性与此生的功课。两小时，一份手写笔记。</p>
+    </article>
+
+    <article class="svc" data-reveal>
+      <svg class="svc-icon" viewBox="0 0 48 48" aria-hidden="true">
+        <rect x="14" y="8" width="20" height="30" rx="2"/>
+        <path d="M20 8v30M28 8v30"/>
+        <path d="M24 17l2.2 4.6 4.8.6-3.5 3.4.9 4.9-4.4-2.4-4.4 2.4.9-4.9-3.5-3.4 4.8-.6z"/>
+      </svg>
+      <span class="svc-no">02</span>
+      <h3>塔罗咨询</h3>
+      <p>针对一个具体而清晰的问题，抽牌、对话、落回现实。适合正在做选择的时刻。</p>
+    </article>
+
+    <article class="svc" data-reveal>
+      <svg class="svc-icon" viewBox="0 0 48 48" aria-hidden="true">
+        <path d="M8 34c6-14 12-20 16-20s10 6 16 20"/>
+        <path d="M8 34h32"/>
+        <circle cx="24" cy="14" r="2"/>
+        <path d="M14 34v-4M34 34v-4M24 34V26"/>
+      </svg>
+      <span class="svc-no">03</span>
+      <h3>流年推演</h3>
+      <p>未来十二个月的节律与关口：什么时候适合推进，什么时候适合收敛。</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ ④ 塔罗 ============ -->
+<section class="section tarot" id="tarot">
+  <p class="eyebrow center" data-reveal>大 阿 尔 卡 纳</p>
+  <h2 class="center" data-reveal>牌面是镜子，不是判决</h2>
+
+  <div class="deck">
+    <figure class="tcard" data-reveal>
+      <div class="tcard-face">
+        <span class="tcard-no">0</span>
+        <span class="tcard-name">愚 者</span>
+        <span class="tcard-en">The Fool</span>
+        <span class="tcard-glyph">✦</span>
+      </div>
+    </figure>
+    <figure class="tcard" data-reveal>
+      <div class="tcard-face">
+        <span class="tcard-no">II</span>
+        <span class="tcard-name">女 祭 司</span>
+        <span class="tcard-en">The High Priestess</span>
+        <span class="tcard-glyph">☾</span>
+      </div>
+    </figure>
+    <figure class="tcard" data-reveal>
+      <div class="tcard-face">
+        <span class="tcard-no">VI</span>
+        <span class="tcard-name">恋 人</span>
+        <span class="tcard-en">The Lovers</span>
+        <span class="tcard-glyph">✧</span>
+      </div>
+    </figure>
+    <figure class="tcard" data-reveal>
+      <div class="tcard-face">
+        <span class="tcard-no">XVII</span>
+        <span class="tcard-name">星 星</span>
+        <span class="tcard-en">The Star</span>
+        <span class="tcard-glyph">✶</span>
+      </div>
+    </figure>
+    <figure class="tcard" data-reveal>
+      <div class="tcard-face">
+        <span class="tcard-no">XVIII</span>
+        <span class="tcard-name">月 亮</span>
+        <span class="tcard-en">The Moon</span>
+        <span class="tcard-glyph">☽</span>
+      </div>
+    </figure>
+  </div>
+  <p class="deck-note" data-reveal>牌面为示意，实物为手工丝网印制的第七版。</p>
+</section>
+
+<div class="rule" data-reveal aria-hidden="true">
+  <span class="rule-line"></span>
+  <span class="rule-mark">✶</span>
+  <span class="rule-line"></span>
+</div>
+
+<!-- ============ ⑤ 问卜（接入知识库） ============ -->
+<section class="section oracle" id="oracle">
+  <div class="oracle-inner">
+    <p class="eyebrow center" data-reveal>典 籍 问 卜</p>
+    <h2 class="center" data-reveal>翻一页旧书</h2>
+    <p class="oracle-lede" data-reveal>
+      我们从十本旧书中整理出两千余张卡片。你可以就风水、星座、仪式提问，
+      答案只来自这些书，并注明出处——书里没有的，它会直说没有。
+    </p>
+
+    <form class="oracle-form" id="oracle-form" data-reveal>
+      <label class="sr-only" for="oracle-q">你的问题</label>
+      <input id="oracle-q" type="text" name="q" autocomplete="off"
+             placeholder="例如：阳宅的大门朝向有什么讲究" maxlength="120">
+      <button class="btn btn-gold" type="submit" id="oracle-btn">问</button>
+    </form>
+
+    <div class="oracle-out" id="oracle-out" hidden>
+      <div class="oracle-answer" id="oracle-answer"></div>
+      <div class="oracle-sources" id="oracle-sources"></div>
+    </div>
+    <p class="oracle-status" id="oracle-status" role="status" aria-live="polite"></p>
+  </div>
+</section>
+
+<!-- ============ ⑥ 预约 ============ -->
+<section class="section booking" id="booking">
+  <div class="booking-inner">
+    <div class="booking-copy">
+      <p class="eyebrow" data-reveal>预 约</p>
+      <h2 data-reveal>留下你的时刻</h2>
+      <p data-reveal>
+        出生时间精确到分钟最佳；若不确定，请填记得的时间并注明。
+        提交后两个工作日内回复，确认时段与费用。
+      </p>
+      <p class="booking-note" data-reveal>
+        每周仅接受 4 个预约。不接急件。
+      </p>
+    </div>
+
+    <form class="booking-form" id="booking-form" data-reveal>
+      <div class="field">
+        <label for="f-name">称呼</label>
+        <input id="f-name" name="name" type="text" required autocomplete="name">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="f-date">出生日期</label>
+          <input id="f-date" name="date" type="date" required>
+        </div>
+        <div class="field">
+          <label for="f-time">出生时间</label>
+          <input id="f-time" name="time" type="time">
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-place">出生地</label>
+        <input id="f-place" name="place" type="text" placeholder="城市即可">
+      </div>
+      <div class="field">
+        <label for="f-topic">咨询方向</label>
+        <select id="f-topic" name="topic">
+          <option>本命盘解读</option>
+          <option>塔罗咨询</option>
+          <option>流年推演</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="f-msg">想说的话</label>
+        <textarea id="f-msg" name="msg" rows="2"></textarea>
+      </div>
+      <button class="btn btn-gold full" type="submit">送出</button>
+      <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 页脚 ============ -->
+<footer class="site-foot">
+  <div class="moon-phases" aria-hidden="true">
+    <span>☾</span><span>◐</span><span>○</span><span>◑</span><span>☽</span>
+  </div>
+  <p class="foot-line">子夜星台 · SIDEREA NOCTE</p>
+  <p class="foot-meta">© 2026 · 观星台第二十三夜 · 保留所有权利</p>
+</footer>
+
+<script src="main.js"></script>
+</body>
+</html>

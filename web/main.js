@@ -1,0 +1,324 @@
+/* ============================================================
+   子夜星台 · 交互
+   零依赖。只做四件事：
+   星空与视差 / 星盘绘制 / 滚动入场 / 问卜接口
+   全站动效遵循 prefers-reduced-motion
+   ============================================================ */
+
+(() => {
+  "use strict";
+
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isTouch = window.matchMedia("(hover: none)").matches;
+
+  /* ----------------------------------------------------------
+     1. 星空：三层不同密度与亮度，视差靠位移差表现纵深
+     ---------------------------------------------------------- */
+  const LAYERS = [
+    { id: "stars-far",  count: 110, size: [0.6, 1.1], opacity: [0.12, 0.4],  dur: [7, 14] },
+    { id: "stars-mid",  count: 60,  size: [0.8, 1.5], opacity: [0.18, 0.55], dur: [5, 10] },
+    { id: "stars-near", count: 26,  size: [1.0, 2.0], opacity: [0.25, 0.8],  dur: [3.5, 7] },
+  ];
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function buildStars() {
+    LAYERS.forEach((layer) => {
+      const host = document.getElementById(layer.id);
+      if (!host) return;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < layer.count; i += 1) {
+        const star = document.createElement("i");
+        star.className = "star";
+        const size = rand(layer.size[0], layer.size[1]);
+        star.style.cssText = [
+          `left:${rand(0, 100).toFixed(2)}%`,
+          `top:${rand(0, 100).toFixed(2)}%`,
+          `width:${size.toFixed(2)}px`,
+          `height:${size.toFixed(2)}px`,
+          `opacity:${rand(layer.opacity[0], layer.opacity[1]).toFixed(2)}`,
+          `--dur:${rand(layer.dur[0], layer.dur[1]).toFixed(1)}s`,
+          `--delay:-${rand(0, 12).toFixed(1)}s`,
+        ].join(";");
+        frag.appendChild(star);
+      }
+      host.appendChild(frag);
+    });
+  }
+
+  /* ----------------------------------------------------------
+     2. 星盘：纯 SVG，60 秒一圈（由 CSS 驱动）
+     ---------------------------------------------------------- */
+  const C = 320; // 圆心
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const pt = (r, deg) => [C + r * Math.cos(rad(deg)), C + r * Math.sin(rad(deg))];
+
+  function buildAstrolabe() {
+    const host = document.getElementById("astrolabe");
+    if (!host) return;
+
+    const parts = [];
+
+    // 外圈双线
+    parts.push(`<circle class="ring" cx="${C}" cy="${C}" r="306" opacity=".55"/>`);
+    parts.push(`<circle class="ring-soft" cx="${C}" cy="${C}" r="292"/>`);
+
+    // 刻度：120 根，每 5 根加长
+    for (let i = 0; i < 120; i += 1) {
+      const deg = i * 3;
+      const major = i % 10 === 0;
+      const mid = i % 5 === 0;
+      const r1 = 292;
+      const r2 = major ? 274 : mid ? 283 : 287;
+      if (major) continue; // 大刻度单独画成符号
+      const [x1, y1] = pt(r1, deg);
+      const [x2, y2] = pt(r2, deg);
+      parts.push(
+        `<line class="${mid ? "tick" : "tick"}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" opacity="${mid ? 0.5 : 0.3}"/>`
+      );
+    }
+
+    // 12 个大刻度 + 星座符号
+    const glyphs = ["✦", "✧", "✶", "✷", "⋆", "◇", "◆", "☾", "☽", "❖", "✹", "⁂"];
+    glyphs.forEach((g, i) => {
+      const deg = i * 30 - 90;
+      const [x1, y1] = pt(292, deg);
+      const [x2, y2] = pt(266, deg);
+      parts.push(`<line class="tick-major" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`);
+      const [gx, gy] = pt(246, deg);
+      parts.push(`<text class="glyph" x="${gx.toFixed(1)}" y="${(gy + 4).toFixed(1)}">${g}</text>`);
+    });
+
+    // 内层虚线环
+    parts.push(`<circle class="dashed" cx="${C}" cy="${C}" r="212"/>`);
+    parts.push(`<circle class="ring-soft" cx="${C}" cy="${C}" r="160" opacity=".3"/>`);
+
+    // 六芒星
+    const tri = (offset) =>
+      [0, 120, 240]
+        .map((a) => pt(212, a + offset))
+        .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
+        .join(" ");
+    parts.push(`<polygon class="ring-soft" points="${tri(-90)}" opacity=".38"/>`);
+    parts.push(`<polygon class="ring-soft" points="${tri(90)}" opacity=".38"/>`);
+
+    // 中心：月相
+    parts.push(`<circle class="ring-soft" cx="${C}" cy="${C}" r="86" opacity=".26"/>`);
+    parts.push(`<path class="ring-soft" d="M${C} ${C - 62} a62 62 0 1 0 .1 0 z" opacity=".12"/>`);
+    parts.push(`<circle class="node" cx="${C}" cy="${C}" r="3.2"/>`);
+
+    // 反向旋转的内环：虚线 + 四个节点
+    parts.push(`<g class="counter"><circle class="dashed" cx="${C}" cy="${C}" r="132"/>` +
+      [45, 135, 225, 315]
+        .map((a) => { const [x, y] = pt(132, a); return `<circle class="node" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2"/>`; })
+        .join("") + `</g>`);
+
+    // 慢速外环：三个轨道点
+    parts.push(`<g class="slow">` +
+      [0, 120, 240]
+        .map((a) => { const [x, y] = pt(306, a); return `<circle class="node" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6" opacity=".9"/>`; })
+        .join("") + `</g>`);
+
+    host.innerHTML = `<svg viewBox="0 0 640 640" aria-hidden="true">${parts.join("")}</svg>`;
+  }
+
+  /* ----------------------------------------------------------
+     3. 鼠标：星空视差 + 光晕尾迹
+     ---------------------------------------------------------- */
+  function bindPointer() {
+    const glow = document.querySelector(".cursor-glow");
+    const layers = [...document.querySelectorAll(".sky-layer")];
+    const showGlow = !reduceMotion && !isTouch && glow;
+
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let curX = targetX;
+    let curY = targetY;
+    let queued = false;
+
+    const onMove = (e) => {
+      targetX = e.clientX;
+      targetY = e.clientY;
+      if (showGlow) glow.style.opacity = "1";
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => {
+        queued = false;
+        if (!reduceMotion) {
+          const dx = (targetX / window.innerWidth - 0.5) * 2;
+          const dy = (targetY / window.innerHeight - 0.5) * 2;
+          layers.forEach((layer) => {
+            const depth = parseFloat(layer.dataset.depth) || 0.2;
+            layer.style.transform = `translate3d(${(-dx * depth * 26).toFixed(2)}px,${(-dy * depth * 26).toFixed(2)}px,0)`;
+          });
+        }
+      });
+    };
+
+    const loop = () => {
+      curX += (targetX - curX) * 0.09;
+      curY += (targetY - curY) * 0.09;
+      if (showGlow) glow.style.transform = `translate(${curX}px,${curY}px) translate(-50%,-50%)`;
+      requestAnimationFrame(loop);
+    };
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    document.addEventListener("pointerleave", () => { if (showGlow) glow.style.opacity = "0"; });
+    if (showGlow) loop();
+  }
+
+  /* ----------------------------------------------------------
+     4. 滚动入场：fade + 上移，0.8s
+     ---------------------------------------------------------- */
+  function bindReveal() {
+    const items = [...document.querySelectorAll("[data-reveal]")];
+    if (reduceMotion || !("IntersectionObserver" in window)) {
+      items.forEach((el) => el.classList.add("in"));
+      return;
+    }
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          const el = entry.target;
+          const siblings = [...(el.parentElement?.children || [])].filter((n) => n.hasAttribute("data-reveal"));
+          const idx = Math.max(0, siblings.indexOf(el));
+          el.style.transitionDelay = `${Math.min(idx * 90, 360)}ms`;
+          el.classList.add("in");
+          io.unobserve(el);
+        });
+      },
+      { threshold: 0.15, rootMargin: "0px 0px -8% 0px" }
+    );
+
+    items.forEach((el) => io.observe(el));
+  }
+
+  /* ----------------------------------------------------------
+     5. 塔罗卡：3D 微倾斜
+     ---------------------------------------------------------- */
+  function bindTilt() {
+    if (reduceMotion || isTouch) return;
+    document.querySelectorAll(".tcard").forEach((card) => {
+      card.addEventListener("pointermove", (e) => {
+        const rect = card.getBoundingClientRect();
+        const px = (e.clientX - rect.left) / rect.width - 0.5;
+        const py = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.setProperty("--ry", `${(px * 14).toFixed(2)}deg`);
+        card.style.setProperty("--rx", `${(-py * 14).toFixed(2)}deg`);
+        card.style.setProperty("--ty", "-8px");
+      });
+      card.addEventListener("pointerleave", () => {
+        card.style.setProperty("--ry", "0deg");
+        card.style.setProperty("--rx", "0deg");
+        card.style.setProperty("--ty", "0");
+      });
+    });
+  }
+
+  /* ----------------------------------------------------------
+     5b. 导航：滚动后压实并加底，避免文字从内容上穿过
+     ---------------------------------------------------------- */
+  function bindHeader() {
+    const head = document.querySelector(".site-head");
+    if (!head) return;
+    const sync = () => head.classList.toggle("scrolled", window.scrollY > 40);
+    window.addEventListener("scroll", sync, { passive: true });
+    sync();
+  }
+
+  /* ----------------------------------------------------------
+     6. 问卜：调后端知识库
+     ---------------------------------------------------------- */
+  function bindOracle() {
+    const form = document.getElementById("oracle-form");
+    if (!form) return;
+
+    const input = document.getElementById("oracle-q");
+    const btn = document.getElementById("oracle-btn");
+    const out = document.getElementById("oracle-out");
+    const answerEl = document.getElementById("oracle-answer");
+    const sourcesEl = document.getElementById("oracle-sources");
+    const status = document.getElementById("oracle-status");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const question = input.value.trim();
+      if (!question) {
+        status.textContent = "先写下你的问题。";
+        return;
+      }
+
+      btn.disabled = true;
+      status.textContent = "正在翻书…";
+      out.hidden = true;
+
+      try {
+        const res = await fetch("/api/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          status.textContent = data.error || "典籍里暂时找不到答案，稍后再试。";
+          return;
+        }
+
+        answerEl.textContent = data.answer;
+        sourcesEl.innerHTML = "";
+        (data.sources || []).forEach((s) => {
+          const span = document.createElement("span");
+          span.textContent = `[${s.index}] ${s.label} · 相关度 ${s.score}`;
+          sourcesEl.appendChild(span);
+        });
+        out.hidden = false;
+        status.textContent = "";
+      } catch (err) {
+        status.textContent = "连不上典籍库，检查一下服务是否在运行。";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  /* ----------------------------------------------------------
+     7. 预约表单（前端演示，不发送）
+     ---------------------------------------------------------- */
+  function bindBooking() {
+    const form = document.getElementById("booking-form");
+    if (!form) return;
+    const status = document.getElementById("form-status");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = form.querySelector("#f-name").value.trim();
+      status.textContent = name
+        ? `已记下，${name}。两个工作日内会收到回信。`
+        : "已记下，两个工作日内会收到回信。";
+      form.querySelectorAll("input, select, textarea, button").forEach((el) => {
+        el.disabled = true;
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------- */
+  const boot = () => {
+    buildStars();
+    buildAstrolabe();
+    bindPointer();
+    bindReveal();
+    bindTilt();
+    bindHeader();
+    bindOracle();
+    bindBooking();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

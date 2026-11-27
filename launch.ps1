@@ -1,5 +1,12 @@
 ﻿# 秘苑 · 启动脚本
-# 由 start.bat 调用。中文提示放这里，因为 PowerShell 能正确处理 UTF-8。
+# 由 start.bat / admin.bat 调用。中文提示放这里，因为 PowerShell 能正确处理 UTF-8。
+#
+#   默认        启动对外站点（web/ + 知识库问答接口）
+#   -Streamlit  启动后台工作台（栏目导读生成、会话管理等）
+
+param(
+    [switch]$Streamlit
+)
 
 $ErrorActionPreference = 'Stop'
 Set-Location -Path $PSScriptRoot
@@ -41,11 +48,18 @@ if (-not (Test-Path $envFile)) {
     Copy-Item (Join-Path $PSScriptRoot '.env.example') $envFile
     Write-Host ""
     Write-Host "已生成 .env，但还没填 API Key。" -ForegroundColor Yellow
-    Write-Host "用记事本打开 .env，把 API_KEY 换成你自己的 key，保存后重新双击 start.bat。"
+    Write-Host "用记事本打开 .env，把 API_KEY 换成你自己的 key，保存后重新双击。"
     Pause-Exit 0
 }
 
 # 3. 启动
-Write-Host "[3/3] 启动站点，浏览器会自动打开 http://localhost:8501" -ForegroundColor Green
-Write-Host "      关闭这个窗口即可停止。"
-& $python -m streamlit run app.py
+if ($Streamlit) {
+    Write-Host "[3/3] 启动后台工作台 http://localhost:8501" -ForegroundColor Green
+    Write-Host "      用于生成栏目导读、管理会话。关闭窗口即停止。"
+    & $python -m streamlit run app.py
+    exit $LASTEXITCODE
+}
+
+Write-Host "[3/3] 启动站点 http://localhost:8501" -ForegroundColor Green
+Write-Host "      子夜星台 · 关闭这个窗口即可停止。"
+& $python server.py --port 8501
