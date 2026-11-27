@@ -285,6 +285,92 @@
   }
 
   /* ----------------------------------------------------------
+     6b. 典籍：书脊 + 栏目 + 阅读区
+     ---------------------------------------------------------- */
+  function bindLibrary() {
+    const topicsEl = document.getElementById("topics");
+    if (!topicsEl) return;
+
+    const shelf = document.getElementById("shelf");
+    const reading = document.getElementById("reading");
+    const titleEl = document.getElementById("reading-title");
+    const bodyEl = document.getElementById("reading-body");
+    const srcEl = document.getElementById("reading-sources");
+    const status = document.getElementById("library-status");
+    const closeBtn = document.getElementById("reading-close");
+
+    // 书脊：高度按篇幅变化，像真的立在架子上
+    fetch("/api/books")
+      .then((r) => r.json())
+      .then((data) => {
+        (data.books || []).forEach((book) => {
+          const spine = document.createElement("div");
+          spine.className = "spine";
+          const ratio = Math.min(1, book.chars / 240000);
+          spine.style.height = `${Math.round(96 + ratio * 96)}px`;
+          spine.textContent = book.title;
+          spine.title = `${book.title} · ${book.chunks} 张卡片`;
+          shelf.appendChild(spine);
+        });
+      })
+      .catch(() => {});
+
+    async function openEssay(slug) {
+      status.textContent = "正在翻书…第一次打开需要现写一篇，约 5 秒。";
+      reading.hidden = true;
+      try {
+        const res = await fetch(`/api/essay?slug=${encodeURIComponent(slug)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          status.textContent = data.error || "这篇还没写出来。";
+          return;
+        }
+        titleEl.textContent = `${data.emoji} ${data.name}`;
+        bodyEl.innerHTML = data.html;
+        srcEl.innerHTML = "";
+        (data.sources || []).slice(0, 8).forEach((s) => {
+          const span = document.createElement("span");
+          span.textContent = `[${s.index}] ${s.label}`;
+          srcEl.appendChild(span);
+        });
+        reading.hidden = false;
+        status.textContent = "";
+        reading.scrollIntoView({
+          behavior: reduceMotion ? "auto" : "smooth",
+          block: "nearest",
+        });
+      } catch (err) {
+        status.textContent = "连不上典籍库，检查一下服务是否在运行。";
+      }
+    }
+
+    fetch("/api/topics")
+      .then((r) => r.json())
+      .then((data) => {
+        (data.topics || []).forEach((t) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "topic" + (t.written ? " written" : "");
+          btn.innerHTML =
+            `<span class="t-name">${t.emoji} ${t.name}<i class="t-dot"></i></span>` +
+            `<span class="t-sub">${t.tagline}</span>`;
+          btn.addEventListener("click", () => openEssay(t.slug));
+          topicsEl.appendChild(btn);
+        });
+      })
+      .catch(() => {
+        status.textContent = "栏目加载失败，检查一下服务是否在运行。";
+      });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        reading.hidden = true;
+        status.textContent = "";
+      });
+    }
+  }
+
+  /* ----------------------------------------------------------
      7. 预约表单（前端演示，不发送）
      ---------------------------------------------------------- */
   function bindBooking() {
@@ -312,6 +398,7 @@
     bindReveal();
     bindTilt();
     bindHeader();
+    bindLibrary();
     bindOracle();
     bindBooking();
   };

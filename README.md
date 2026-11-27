@@ -14,6 +14,8 @@
 
 ![服务](docs/shot-services.png)
 ![塔罗](docs/shot-tarot.png)
+![典籍](docs/shot-library.png)
+![阅读区](docs/shot-reading.png)
 
 <img src="docs/shot-mobile.png" width="330" alt="移动端">
 
@@ -31,6 +33,20 @@
 | 后台 | `app.py`（Streamlit） | 生成栏目导读、管理会话记录，不对公众开放 |
 
 界面层不懂检索，检索层不懂 HTTP，模型层不懂页面——换任何一层都不牵动其他层。
+
+「典籍」区把知识库搬到了台面上：十本书的书脊（高度按篇幅变化）、七个栏目、
+点开即读的导读。第一次打开某个栏目会现场写一篇（约 5 秒），之后读缓存不再花钱。
+
+## 接口
+
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/books` | 书目与卡片数，供书脊使用 |
+| GET | `/api/topics` | 七个栏目及是否已撰写 |
+| GET | `/api/essay?slug=fengshui` | 栏目导读（Markdown 已转成 HTML，含出处） |
+| POST | `/api/ask` | 提问，返回回答与引用片段 |
+
+导读在服务端做 Markdown→HTML，**先转义再套标签**，模型输出里的尖括号不会变成代码。
 
 ## 设计的几条硬规矩
 

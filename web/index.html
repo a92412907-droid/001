@@ -34,6 +34,7 @@
     <a href="#about">理念</a>
     <a href="#services">服务</a>
     <a href="#tarot">塔罗</a>
+    <a href="#library">典籍</a>
     <a href="#oracle">问卜</a>
     <a class="nav-cta" href="#booking">预约</a>
   </nav>
@@ -189,7 +190,32 @@
   <span class="rule-line"></span>
 </div>
 
-<!-- ============ ⑤ 问卜（接入知识库） ============ -->
+<!-- ============ ⑤ 典籍 ============ -->
+<section class="section library" id="library">
+  <p class="eyebrow center" data-reveal>典 籍</p>
+  <h2 class="center" data-reveal>十本旧书，两千张卡片</h2>
+  <p class="library-lede" data-reveal>
+    星台的全部知识来自这些书。我们把它们拆成卡片重新编目，
+    按主题写成导读——每一条说法都能追回原书的页码。
+  </p>
+
+  <div class="shelf" id="shelf" data-reveal aria-label="藏书的书脊"></div>
+
+  <div class="topics" id="topics" data-reveal aria-label="栏目"></div>
+
+  <div class="reading" id="reading" hidden>
+    <div class="reading-head">
+      <h3 id="reading-title"></h3>
+      <button class="reading-close" id="reading-close" type="button" aria-label="收起正文">×</button>
+    </div>
+    <div class="reading-body" id="reading-body"></div>
+    <div class="reading-sources" id="reading-sources"></div>
+  </div>
+
+  <p class="status" id="library-status" role="status" aria-live="polite"></p>
+</section>
+
+<!-- ============ ⑥ 问卜（接入知识库） ============ -->
 <section class="section oracle" id="oracle">
   <div class="oracle-inner">
     <p class="eyebrow center" data-reveal>典 籍 问 卜</p>
