@@ -1,4 +1,4 @@
-﻿# 秘苑 · 启动脚本
+# 秘苑 · 启动脚本
 # 由 start.bat / admin.bat 调用。中文提示放这里，因为 PowerShell 能正确处理 UTF-8。
 #
 #   默认        启动对外站点（web/ + 知识库问答接口）
@@ -36,8 +36,9 @@ if (-not (Test-Path $python)) {
             Remove-Item (Join-Path $PSScriptRoot '.venv') -Recurse -Force
         }
         & python -m venv .venv
-        Write-Host "[2/3] 安装依赖..."
-        & $venvPython -m pip install -q -r requirements.txt
+        $req = if ($Streamlit) { 'requirements-admin.txt' } else { 'requirements.txt' }
+        Write-Host "[2/3] 安装依赖（$req）..."
+        & $venvPython -m pip install -q -r $req
     }
     $python = $venvPython
 }

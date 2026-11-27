@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: siderea-nocte
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/books
+    envVars:
+      - key: API_KEY
+        sync: false
+      - key: API_BASE
+        value: https://api.deepseek.com/v1
+      - key: CHAT_MODEL
+        value: deepseek-chat

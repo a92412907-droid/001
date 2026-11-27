@@ -222,16 +222,40 @@ Cormorant / Noto Serif 从 Google Fonts 加载，国内可能被挡。回退链�
 
 ## 部署
 
-站点和服务是一体的（`/api/ask` 要跑 Python），所以不能丢给静态托管。
-需要一台能跑 Python 的机器：VPS、Railway、Fly.io 都行。
+站点和接口是一体的（`/api/*` 要跑 Python），所以不能丢给纯静态托管，需要一台能跑 Python 的机器。
+
+### 免费方案：Render（免备案、不用信用卡）
+
+仓库里带了 `render.yaml`，可以直接一键拉起：
+
+1. 用 GitHub 登录 <https://render.com>
+2. **New → Blueprint** → 选这个仓库 → Render 会读到 `render.yaml`
+3. 它只问你一项：`API_KEY`（填你的 DeepSeek key）
+4. 点 **Apply**，等 3–5 分钟
+
+拿到地址形如 `https://siderea-nocte.onrender.com`。
+
+**免费层的三个限制**（必须知道）：
+
+- 15 分钟没人访问会休眠，下次访问冷启动 30–60 秒
+- 文件系统是临时的：`data/app.db` 里的会话与留资，**重新部署就没了**
+- 内存 512MB，够用但不宽裕
+
+### 自己的 VPS
 
 ```bash
 pip install -r requirements.txt
-python build_index.py --source ./你的资料
-python server.py --host 0.0.0.0 --port 8000
+python build_index.py --source ./你的资料     # 可选：建你自己的知识库
+PORT=8000 python server.py                    # 会绑 0.0.0.0
 ```
 
 前面挂 Nginx 做 HTTPS 即可。
+
+### 关于知识库
+
+`data/kb/` 被 `.gitignore` 排除（可能有版权），所以线上没有正式索引。
+服务会**自动用 `data/sample/demo.md` 建一个临时库**，保证问卜和典籍区能跑。
+想用自己的资料，就在服务器上放好文件再跑一次 `build_index.py`。
 
 ---
 

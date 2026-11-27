@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import os
 import re
 import sys
 from datetime import datetime
@@ -32,13 +33,38 @@ _retriever = None
 _store = None
 
 
+def _bootstrap_retriever():
+    """线上部署通常没有 data/kb（索引被 gitignore）。用仓库自带的示例资料兜底，
+    保证问卜和典籍区能跑起来，而不是直接 503。"""
+    import rag
+
+    sample = BASE / "data" / "sample" / "demo.md"
+    if not sample.is_file():
+        raise FileNotFoundError("知识库索引不存在，先运行 build_index.py")
+
+    from build_index import split_text
+
+    text = sample.read_text(encoding="utf-8")
+    chunks = [
+        rag.Chunk(text=piece, doc_name=sample.name, title="示例知识库")
+        for piece in split_text(text, 420, 60)
+    ]
+    if not chunks:
+        raise FileNotFoundError("示例资料是空的")
+    print(f"  [提示] 未找到正式索引，已用示例资料临时建库（{len(chunks)} 块）", file=sys.stderr)
+    return rag.Retriever(chunks)
+
+
 def get_retriever():
     """索引只加载一次，常驻内存（2000 块的 BM25 约 280ms）。"""
     global _retriever
     if _retriever is None:
         import rag
 
-        _retriever = rag.Retriever.from_jsonl(INDEX)
+        try:
+            _retriever = rag.Retriever.from_jsonl(INDEX)
+        except (FileNotFoundError, ValueError):
+            _retriever = _bootstrap_retriever()
     return _retriever
 
 
@@ -550,8 +576,10 @@ class Handler(SimpleHTTPRequestHandler):
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="子夜星台站点服务")
-    parser.add_argument("--port", type=int, default=8501)
-    parser.add_argument("--host", default="127.0.0.1")
+    # 云平台（Render/Railway 等）通过 PORT 注入端口，并要求绑 0.0.0.0
+    env_port = os.getenv("PORT")
+    parser.add_argument("--port", type=int, default=int(env_port or 8501))
+    parser.add_argument("--host", default="0.0.0.0" if env_port else "127.0.0.1")
     args = parser.parse_args(argv)
 
     if not (WEB / "index.html").is_file():
@@ -561,7 +589,7 @@ def main(argv: list[str] | None = None) -> int:
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"  子夜星台  http://{args.host}:{args.port}")
     print(f"  页面目录  {WEB}")
-    print(f"  知识库    {'已找到' if INDEX.is_file() else '缺失（问卜与典籍将不可用）'}")
+    print(f"  知识库    {'已找到' if INDEX.is_file() else '缺失，将用示例资料兜底'}")
     print("  Ctrl+C 停止")
     try:
         server.serve_forever()
