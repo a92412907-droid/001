@@ -325,6 +325,27 @@ class TestBookingApi(ServerCase):
         generic = server._webhook_body("https://example.com/hook", "hi")
         self.assertEqual(generic, {"text": "hi"})
 
+    def test_push_request_per_service(self):
+        text = "【新预约】子夜星台\n称呼：林小满"
+
+        body, ctype = server._push_request("https://sctapi.ftqq.com/SCTxxxx.send", text)
+        self.assertIn("application/x-www-form-urlencoded", ctype)
+        self.assertIn("title=", body.decode())
+        self.assertIn("desp=", body.decode())
+
+        body, ctype = server._push_request("https://api.day.app/abc123", text)
+        self.assertIn("application/json", ctype)
+        self.assertEqual(json.loads(body)["title"], "【新预约】子夜星台")
+
+        body, ctype = server._push_request("https://ntfy.sh/zzyxt-preview", text)
+        self.assertIn("text/plain", ctype)
+        self.assertEqual(body.decode(), text)
+
+        body, ctype = server._push_request(
+            "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=x", text
+        )
+        self.assertEqual(json.loads(body)["text"]["content"], text)
+
 
 class TestTarotApi(ServerCase):
     def test_empty_cards_rejected(self):

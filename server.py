@@ -21,7 +21,7 @@ import urllib.request
 from datetime import date as date_cls, datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlparse
+from urllib.parse import parse_qs, urlencode, urlparse
 
 BASE = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE))  # 便携版 Python 的 ._pth 不会自动加脚本目录
@@ -552,10 +552,34 @@ def _webhook_body(url: str, text: str) -> dict:
     return {"text": text}  # 通用：只认一个 text 字段
 
 
-def post_webhook(url: str, text: str, timeout: float = 6.0) -> None:
-    body = json.dumps(_webhook_body(url, text), ensure_ascii=False).encode("utf-8")
+def _push_request(url: str, text: str) -> tuple[bytes, str]:
+    """按接收端把一条通知拼成 (body, content_type)。
+
+    同一个 LEAD_WEBHOOK 变量同时支持：企业微信 / 飞书 / Server酱 / Bark / ntfy，
+    靠域名识别，用户只需要粘一个地址。
+    """
+    host = urlparse(url).netloc.lower()
+    title = text.splitlines()[0][:32]
+
+    if "sctapi.ftqq.com" in host:  # Server酱：表单，字段名是 title/desp
+        return urlencode({"title": title, "desp": text}).encode(), \
+            "application/x-www-form-urlencoded"
+
+    if "day.app" in host or "bark" in host:  # Bark（iOS）：JSON
+        return json.dumps({"title": title, "body": text}, ensure_ascii=False).encode(), \
+            "application/json; charset=utf-8"
+
+    if "ntfy.sh" in host:  # ntfy：正文就是全文，标题走不了 header（中文放不进去）
+        return text.encode("utf-8"), "text/plain; charset=utf-8"
+
+    # 企业微信 / 飞书 / 通用 webhook
+    return json.dumps(_webhook_body(url, text), ensure_ascii=False).encode(), "application/json"
+
+
+def post_webhook(url: str, text: str, timeout: float = 8.0) -> None:
+    body, content_type = _push_request(url, text)
     req = urllib.request.Request(
-        url, data=body, headers={"Content-Type": "application/json"}, method="POST"
+        url, data=body, headers={"Content-Type": content_type}, method="POST"
     )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
