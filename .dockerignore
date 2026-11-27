@@ -1,0 +1,17 @@
+# 不进镜像的东西
+.git
+.gitignore
+.github
+.python
+.venv
+__pycache__
+*.pyc
+_scratch
+docs
+tests
+data/kb
+data/app.db
+data/*.db
+.env
+.env.example
+mkdtemp-probe*
