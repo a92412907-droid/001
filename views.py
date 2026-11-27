@@ -15,6 +15,7 @@ import content as content_mod
 import export
 import rag
 import storage
+import theme
 from llm import LLMError, stream_chat
 
 
@@ -37,7 +38,7 @@ def hero(title: str, subtitle: str, kicker: str = "") -> None:
     st.markdown(
         f"""
         <div class="hero">
-          {f'<div class="kicker">{kicker}</div>' if kicker else ''}
+          <div class="kicker">{f'&#10022; {kicker} &#10022;' if kicker else '&#10022;'}</div>
           <h1>{title}</h1>
           <p>{subtitle}</p>
         </div>
@@ -71,9 +72,17 @@ def render_home(ctx: Ctx) -> None:
     )
 
     col1, col2, col3 = st.columns(3)
-    col1.metric("藏书", f"{stats['docs']} 本")
-    col2.metric("知识卡片", f"{stats['chunks']:,}")
-    col3.metric("已撰导读", f"{len(done)} / {len(content_mod.TOPICS)}")
+    for column, (value, label) in zip(
+        (col1, col2, col3),
+        (
+            (f"{stats['docs']}", "藏书 / BOOKS"),
+            (f"{stats['chunks']:,}", "知识卡片 / CARDS"),
+            (f"{len(done)}/{len(content_mod.TOPICS)}", "已撰导读 / ESSAYS"),
+        ),
+    ):
+        column.markdown(theme.stat_card(value, label), unsafe_allow_html=True)
+
+    st.markdown("")
 
     st.markdown("### 栏目")
 
@@ -81,11 +90,21 @@ def render_home(ctx: Ctx) -> None:
     for index, topic in enumerate(content_mod.TOPICS):
         with columns[index % 2]:
             with st.container(border=True):
-                state = "✅ 已撰写" if topic.slug in done else "○ 待生成"
-                st.markdown(f"**{topic.emoji} {topic.name}**")
-                st.caption(topic.tagline)
-                st.caption(state)
-                if st.button("进入栏目 →", key=f"open-{topic.slug}", use_container_width=True):
+                state = "已撰写" if topic.slug in done else "待生成"
+                dot = "dot on" if topic.slug in done else "dot"
+                st.markdown(
+                    f'<div class="card-head"><span class="emoji">{topic.emoji}</span>'
+                    f'<span class="name">{topic.name}</span>'
+                    f'<span class="pill"><i class="{dot}"></i>{state}</span></div>'
+                    f'<div class="card-tag">{topic.tagline}</div>'
+                    + (
+                        f'<div class="card-meta">取材 · {" · ".join(topic.docs)}</div>'
+                        if topic.docs
+                        else ""
+                    ),
+                    unsafe_allow_html=True,
+                )
+                if st.button("进入栏目 →", key=f"open-{topic.slug}"):
                     st.session_state.page = topic.slug
                     st.rerun()
 

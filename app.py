@@ -15,6 +15,7 @@ import content
 import embeddings
 import rag
 import storage
+import theme
 import views
 from llm import get_config, load_dotenv
 
@@ -50,21 +51,7 @@ NAV = [
     ("books", "📚  藏书"),
 ]
 
-st.markdown(
-    """
-    <style>
-      .hero { padding: 1.6rem 0 1.1rem; border-bottom: 1px solid rgba(150,110,240,.28); margin-bottom: 1.4rem; }
-      .hero h1 { font-size: 2.5rem; margin: 0; letter-spacing: .05em;
-                 background: linear-gradient(92deg, #d9c7ff 0%, #9d7bff 55%, #6f4bd8 100%);
-                 -webkit-background-clip: text; background-clip: text; color: transparent; }
-      .hero p { color: #b3a3d4; margin: .55rem 0 0; font-size: .95rem; line-height: 1.7; }
-      .kicker { font-size: .7rem; letter-spacing: .32em; color: #8b7bb5;
-                text-transform: uppercase; margin-bottom: .5rem; }
-      div[data-testid="stVerticalBlockBorderWrapper"] { border-radius: 14px; }
-    </style>
-    """,
-    unsafe_allow_html=True,
-)
+theme.inject()
 
 
 @st.cache_resource(show_spinner="正在打开书库…")
@@ -94,7 +81,8 @@ except Exception as exc:  # 数据库写不进去时不能让整页崩掉
     st.error(f"数据库打不开：{exc}")
 
 if "page" not in st.session_state:
-    st.session_state.page = "home"
+    # 支持 ?page=fengshui 这样的深链，方便分享到某个栏目
+    st.session_state.page = st.query_params.get("page", "home")
 if "conversation_id" not in st.session_state:
     st.session_state.conversation_id = None
 

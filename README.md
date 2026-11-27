@@ -11,6 +11,18 @@
 > 它同时是一个可以照着改的骨架：把 `data/` 换成你自己的资料，改一改 `content.py`
 > 里的栏目，就能变成中医、法律、家谱、任何领域的垂直知识站点。
 
+![首页](docs/screenshot-home.png)
+
+<details>
+<summary>看栏目页和问卜页</summary>
+
+![栏目页](docs/screenshot-topic.png)
+![问卜](docs/screenshot-chat.png)
+
+</details>
+
+---
+
 ---
 
 ## ✨ 功能
@@ -21,6 +33,9 @@
 - **栏目导读**：首次访问现场撰写并入库，之后直接读缓存，不再重复花钱
 - **全库检索**：在两千张原文卡片里搜，直接看原句和相关度
 - **藏书浏览**：按书翻页，看每本书拆成了多少张卡片
+- **深链**：`?page=fengshui` 这样的地址可以直接分享到某个栏目
+- **视觉**：暗色秘境风——流光背景缓慢漂移、玻璃拟态卡片悬浮、淡入动效、衬线标题；
+  已做 `prefers-reduced-motion` 降级，系统开了「减少动效」会自动关掉动画
 
 **对话层**
 
@@ -147,7 +162,10 @@ CHAT_MODEL = "deepseek-chat"
 ai-chat-app/
 ├── app.py                      # 路由与侧边栏：装配依赖、按页面分发
 ├── views.py                    # 各页面怎么画（首页/栏目/检索/藏书/问卜）
+├── theme.py                    # 视觉主题：注入 CSS、流光背景、动效
 ├── content.py                  # 栏目定义、资料聚合、导读提示词
+├── launch.ps1                  # 真正的启动逻辑（找 Python、检查配置、起服务）
+├── start.bat                   # 纯 ASCII 入口，双击就用
 ├── llm.py                      # 模型层：调用、配置、异常翻译
 ├── rag.py                      # 检索层：切块、BM25、向量检索、RRF 融合、拼提示词
 ├── embeddings.py               # 向量化：调 OpenAI 兼容的 /embeddings 接口
