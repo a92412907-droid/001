@@ -36,23 +36,42 @@ _store = None
 
 def _bootstrap_retriever():
     """线上部署通常没有 data/kb（索引被 gitignore）。用仓库自带的示例资料兜底，
-    保证问卜和典籍区能跑起来，而不是直接 503。"""
+    保证问卜和典籍区能跑起来，而不是直接 503。
+
+    data/sample/ 下每个 .md 当作一本书，标题取文件里的一级标题。
+    """
     import rag
 
-    sample = BASE / "data" / "sample" / "demo.md"
-    if not sample.is_file():
+    folder = BASE / "data" / "sample"
+    samples = sorted(folder.glob("*.md")) if folder.is_dir() else []
+    if not samples:
+        # 兼容老的单文件布局
+        legacy = folder / "demo.md"
+        samples = [legacy] if legacy.is_file() else []
+    if not samples:
         raise FileNotFoundError("知识库索引不存在，先运行 build_index.py")
 
     from build_index import split_text
 
-    text = sample.read_text(encoding="utf-8")
-    chunks = [
-        rag.Chunk(text=piece, doc_name=sample.name, title="示例知识库")
-        for piece in split_text(text, 420, 60)
-    ]
+    chunks = []
+    for path in samples:
+        text = path.read_text(encoding="utf-8")
+        title = path.stem
+        for line in text.splitlines():
+            if line.startswith("# "):
+                title = line[2:].strip()
+                break
+        chunks.extend(
+            rag.Chunk(text=piece, doc_name=path.name, title=title)
+            for piece in split_text(text, 420, 60)
+        )
     if not chunks:
         raise FileNotFoundError("示例资料是空的")
-    print(f"  [提示] 未找到正式索引，已用示例资料临时建库（{len(chunks)} 块）", file=sys.stderr)
+    print(
+        f"  [提示] 未找到正式索引，已用示例资料临时建库"
+        f"（{len(samples)} 份资料 / {len(chunks)} 块）",
+        file=sys.stderr,
+    )
     return rag.Retriever(chunks)
 
 
