@@ -25,6 +25,8 @@ import re
 import sys
 from pathlib import Path
 
+from rag import VectorStore, checksum
+
 DEFAULT_OUT = Path("data/kb/chunks.jsonl")
 TEXT_SUFFIXES = {".txt", ".md", ".markdown"}
 
@@ -154,6 +156,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="输出路径")
     parser.add_argument("--chunk-size", type=int, default=500, help="每块目标字数")
     parser.add_argument("--overlap", type=int, default=80, help="块间重叠字数")
+    parser.add_argument(
+        "--embed",
+        action="store_true",
+        help="同时计算向量（需要 EMBED_API_KEY，服务商要支持 embedding 接口）",
+    )
     args = parser.parse_args(argv)
 
     if bool(args.source) == bool(args.from_jsonl):
@@ -183,7 +190,51 @@ def main(argv: list[str] | None = None) -> int:
     total_chars = sum(len(r["text"]) for r in rows)
     print(f"\n完成：{len(rows)} 块 / {docs} 篇 / {total_chars:,} 字")
     print(f"输出：{args.out.resolve()}")
-    print("\n接下来启动应用，侧边栏勾选「使用知识库」即可。")
+
+    vector_path, meta_path = VectorStore.paths(args.out)
+
+    if args.embed:
+        from embeddings import Embedder, EmbeddingError
+
+        try:
+            embedder = Embedder()
+        except EmbeddingError as exc:
+            print(f"\n无法启用向量化：{exc}", file=sys.stderr)
+            return 2
+
+        print(f"\n正在向量化 {len(rows)} 块，模型 {embedder.model} …")
+
+        def on_progress(done: int, total: int) -> None:
+            print(f"\r  {done}/{total}", end="", flush=True)
+
+        try:
+            vectors = embedder.embed([r["text"] for r in rows], on_progress=on_progress)
+        except EmbeddingError as exc:
+            print(f"\n向量化失败：{exc}", file=sys.stderr)
+            print("文本索引已生成，关键词检索仍可正常使用。", file=sys.stderr)
+            return 2
+        print()
+
+        try:
+            VectorStore.save(args.out, vectors, embedder.model)
+        except ValueError as exc:
+            print(f"保存向量失败：{exc}", file=sys.stderr)
+            return 2
+        print(f"向量已保存：{len(vectors)} × {len(vectors[0])} 维 → {vector_path.name}")
+        print("\n启动应用后即为「向量 + 关键词」混合检索。")
+    else:
+        # 文本重建后旧向量就对不上了，留着只会误导，直接清掉
+        if meta_path.is_file():
+            try:
+                old = json.loads(meta_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                old = {}
+            if old.get("chunks_sha") != checksum(args.out):
+                for stale in (vector_path, meta_path):
+                    stale.unlink(missing_ok=True)
+                print("提示：文本索引已变，旧向量已删除。要语义检索请加 --embed 重建。")
+        print("\n当前为纯关键词（BM25）检索。需要语义检索请加 --embed。")
+
     return 0
 
 

@@ -12,9 +12,9 @@ from pathlib import Path
 
 import streamlit as st
 
+import embeddings
 import rag
 from llm import LLMError, get_config, load_dotenv, stream_chat
-
 BASE_DIR = Path(__file__).resolve().parent
 
 st.set_page_config(
@@ -42,9 +42,20 @@ MODELS = ["deepseek-chat", "deepseek-reasoner"]
 
 @st.cache_resource(show_spinner="正在加载知识库…")
 def load_retriever(path: str) -> rag.Retriever | None:
-    """索引只建一次，之后常驻内存。建不起来就返回 None，界面据此禁用开关。"""
+    """索引只建一次，之后常驻内存。建不起来就返回 None，界面据此禁用开关。
+
+    向量化不是必需的：配了 EMBED_API_KEY 且向量文件存在时自动走高精度模式，
+    否则退回 BM25，两种情况下界面都能用。
+    """
+    embedder = None
+    if embeddings.available():
+        try:
+            embedder = embeddings.Embedder()
+        except embeddings.EmbeddingError:
+            embedder = None
+
     try:
-        return rag.Retriever.from_jsonl(path)
+        return rag.Retriever.from_jsonl(path, embedder=embedder)
     except (FileNotFoundError, ValueError):
         return None
 
@@ -102,6 +113,12 @@ with st.sidebar:
             help="开启后先检索本地资料，再让模型基于资料回答并标注来源。",
         )
         st.caption(f"已加载 {stats['chunks']} 段 / {stats['docs']} 篇")
+        if retriever.mode == "hybrid":
+            st.caption("检索方式：向量 + 关键词混合")
+        else:
+            st.caption("检索方式：关键词（BM25）")
+            if retriever.vector_error:
+                st.caption(f"⚠️ {retriever.vector_error}")
         top_k = st.slider("检索段数", 1, 8, 4, help="送给模型的资料条数，越多越全但越慢越贵。")
 
     st.divider()
@@ -137,7 +154,9 @@ def render_sources(sources: list[dict]) -> None:
         return
     with st.expander(f"📚 引用来源（{len(sources)} 段）"):
         for item in sources:
-            st.markdown(f"**[{item['index']}]** {item['label']} · 相关度 {item['score']}")
+            # 混合检索的分是 RRF（约 0.02~0.05），纯 BM25 的分可能是 40+，显示精度有别
+            score_text = f"{item['score']:.3f}" if item["score"] < 1 else f"{item['score']:.2f}"
+            st.markdown(f"**[{item['index']}]** {item['label']} · 相关度 {score_text}")
             st.caption(item["preview"] + "…")
 
 
