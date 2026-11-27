@@ -221,5 +221,48 @@ class TestSearch(StorageCase):
         self.assertIn("最新", hits[0]["snippet"])
 
 
+class TestArticles(StorageCase):
+    def test_missing_article_returns_none(self):
+        self.assertIsNone(self.store.get_article("nope"))
+
+    def test_save_and_read(self):
+        self.store.save_article(
+            "fengshui",
+            "风水 · 阳宅",
+            "## 一句话概括\n住的地方有讲究",
+            sources=[{"index": 1, "label": "风水问答 · 第 3 页"}],
+            model="deepseek-chat",
+        )
+
+        article = self.store.get_article("fengshui")
+
+        self.assertEqual(article["title"], "风水 · 阳宅")
+        self.assertIn("住的地方有讲究", article["content"])
+        self.assertEqual(article["sources"][0]["label"], "风水问答 · 第 3 页")
+        self.assertEqual(article["model"], "deepseek-chat")
+
+    def test_save_overwrites_same_slug(self):
+        self.store.save_article("a", "旧", "旧内容")
+        self.store.save_article("a", "新", "新内容")
+
+        self.assertEqual(self.store.get_article("a")["content"], "新内容")
+        self.assertEqual(len(self.store.list_articles()), 1)
+
+    def test_delete(self):
+        self.store.save_article("a", "标题", "内容")
+        self.store.delete_article("a")
+        self.assertIsNone(self.store.get_article("a"))
+
+    def test_list_returns_slug_and_time(self):
+        self.store.save_article("x", "X", "内容")
+        listed = self.store.list_articles()
+        self.assertIn("x", listed)
+        self.assertTrue(listed["x"])
+
+    def test_survives_reopen(self):
+        self.store.save_article("persist", "持久", "内容")
+        self.assertEqual(storage.Store(self.db).get_article("persist")["title"], "持久")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

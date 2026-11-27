@@ -41,6 +41,15 @@ CREATE TABLE IF NOT EXISTS messages (
 
 CREATE INDEX IF NOT EXISTS idx_messages_conversation
     ON messages (conversation_id, id);
+
+CREATE TABLE IF NOT EXISTS articles (
+    slug       TEXT PRIMARY KEY,
+    title      TEXT NOT NULL,
+    content    TEXT NOT NULL,
+    sources    TEXT NOT NULL DEFAULT '[]',
+    model      TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -179,7 +188,68 @@ class Store:
             ).fetchone()
         return int(row["n"]) if row else 0
 
-    # ------------------------------------------------------------ 搜索
+    # ------------------------------------------------------------ 导读文章
+    def get_article(self, slug: str) -> dict | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT slug, title, content, sources, model, created_at FROM articles WHERE slug = ?",
+                (slug,),
+            ).fetchone()
+        if row is None:
+            return None
+        try:
+            sources = json.loads(row["sources"] or "[]")
+        except json.JSONDecodeError:
+            sources = []
+        return {
+            "slug": row["slug"],
+            "title": row["title"],
+            "content": row["content"],
+            "sources": sources,
+            "model": row["model"],
+            "created_at": row["created_at"],
+        }
+
+    def save_article(
+        self,
+        slug: str,
+        title: str,
+        content: str,
+        sources: Sequence[dict] | None = None,
+        model: str = "",
+    ) -> None:
+        """写入或覆盖一篇导读。生成一次要花钱，所以结果必须落库复用。"""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO articles (slug, title, content, sources, model, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(slug) DO UPDATE SET
+                    title = excluded.title,
+                    content = excluded.content,
+                    sources = excluded.sources,
+                    model = excluded.model,
+                    created_at = excluded.created_at
+                """,
+                (
+                    slug,
+                    title,
+                    content,
+                    json.dumps(list(sources or []), ensure_ascii=False),
+                    model,
+                    _now(),
+                ),
+            )
+
+    def delete_article(self, slug: str) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM articles WHERE slug = ?", (slug,))
+
+    def list_articles(self) -> dict[str, str]:
+        """返回 {slug: created_at}，用于在首页标记哪些栏目已经生成过。"""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT slug, created_at FROM articles").fetchall()
+        return {row["slug"]: row["created_at"] for row in rows}
     def search_messages(self, query: str, limit: int = 20, window: int = 40) -> list[dict]:
         """在全部历史消息里做子串搜索，返回带上下文的片段。
 
