@@ -3,6 +3,9 @@
 .env.local
 .streamlit/secrets.toml
 
+# 便携版 Python 运行时：几十兆，本机用，别进仓库
+.python/
+
 # Python
 __pycache__/
 *.py[cod]
