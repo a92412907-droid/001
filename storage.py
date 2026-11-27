@@ -147,7 +147,7 @@ class Store:
         with self._connect() as conn:
             rows = conn.execute(
                 """
-                SELECT role, content, reasoning, sources
+                SELECT id, role, content, reasoning, sources, created_at
                 FROM messages WHERE conversation_id = ? ORDER BY id
                 """,
                 (conversation_id,),
@@ -161,10 +161,12 @@ class Store:
                 sources = []
             messages.append(
                 {
+                    "id": row["id"],
                     "role": row["role"],
                     "content": row["content"],
                     "reasoning": row["reasoning"] or "",
                     "sources": sources,
+                    "created_at": row["created_at"] or "",
                 }
             )
         return messages
@@ -176,3 +178,54 @@ class Store:
                 (conversation_id,),
             ).fetchone()
         return int(row["n"]) if row else 0
+
+    # ------------------------------------------------------------ 搜索
+    def search_messages(self, query: str, limit: int = 20, window: int = 40) -> list[dict]:
+        """在全部历史消息里做子串搜索，返回带上下文的片段。
+
+        用 LIKE 而不是 FTS5：一是 FTS5 要靠分词器，中文默认切不动；
+        二是会话量级最多几千条，LIKE 全表扫完全够快，还省掉一套索引维护。
+        用户输入里的 `%` `_` 会被转义，避免把搜索变成通配符。
+        """
+        keyword = (query or "").strip()
+        if not keyword:
+            return []
+
+        escaped = keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        pattern = f"%{escaped}%"
+
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT m.id, m.conversation_id, c.title, m.role, m.content, m.created_at
+                FROM messages m
+                JOIN conversations c ON c.id = m.conversation_id
+                WHERE m.content LIKE ? ESCAPE '\\'
+                ORDER BY m.id DESC
+                LIMIT ?
+                """,
+                (pattern, limit),
+            ).fetchall()
+
+        lowered = keyword.lower()
+        results: list[dict] = []
+        for row in rows:
+            content = row["content"] or ""
+            position = content.lower().find(lowered)
+            if position < 0:  # 大小写或全半角差异导致的漏配，退化为开头片段
+                snippet = content[: window * 2]
+            else:
+                start = max(0, position - window)
+                end = min(len(content), position + len(keyword) + window)
+                snippet = ("…" if start > 0 else "") + content[start:end] + ("…" if end < len(content) else "")
+            results.append(
+                {
+                    "message_id": row["id"],
+                    "conversation_id": row["conversation_id"],
+                    "title": row["title"],
+                    "role": row["role"],
+                    "snippet": " ".join(snippet.split()),
+                    "created_at": row["created_at"] or "",
+                }
+            )
+        return results

@@ -144,5 +144,82 @@ class TestPersistence(StorageCase):
         self.assertTrue(self.db.is_file())
 
 
+class TestSearch(StorageCase):
+    def setUp(self):
+        super().setUp()
+        self.cid = self.store.create_conversation("风水问答")
+        self.store.add_message(self.cid, "user", "小五芒星仪式开始前要做什么？")
+        self.store.add_message(self.cid, "assistant", "站在仪式区域中间，面向东方。")
+        self.other = self.store.create_conversation("另一个会话")
+        self.store.add_message(self.other, "user", "阳宅风水讲究坐北朝南")
+
+    def test_finds_chinese_substring(self):
+        # 「东方」只出现在 assistant 那条里，用来确认命中的是具体消息而不是整段会话
+        hits = self.store.search_messages("东方")
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0]["conversation_id"], self.cid)
+        self.assertIn("东方", hits[0]["snippet"])
+
+    def test_includes_conversation_title(self):
+        hits = self.store.search_messages("五芒星")
+        self.assertEqual(hits[0]["title"], "风水问答")
+
+    def test_searches_across_conversations(self):
+        self.store.add_message(self.cid, "user", "顺便问下风水里的坐向")
+
+        hits = self.store.search_messages("风水")
+
+        self.assertEqual({hit["title"] for hit in hits}, {"风水问答", "另一个会话"})
+
+    def test_ascii_is_case_insensitive(self):
+        self.store.add_message(self.cid, "user", "Python 和 RAG 的关系")
+        self.assertTrue(self.store.search_messages("python"))
+        self.assertTrue(self.store.search_messages("rag"))
+
+    def test_percent_is_escaped(self):
+        self.store.add_message(self.cid, "user", "进度 100% 完成")
+        self.store.add_message(self.cid, "user", "进度 1000 完成")
+
+        hits = self.store.search_messages("100%")
+
+        self.assertEqual(len(hits), 1)
+        self.assertIn("100%", hits[0]["snippet"])
+
+    def test_underscore_is_escaped(self):
+        self.store.add_message(self.cid, "user", "变量 a_b 的用法")
+        self.store.add_message(self.cid, "user", "变量 axb 的用法")
+
+        hits = self.store.search_messages("a_b")
+
+        self.assertEqual(len(hits), 1)
+
+    def test_empty_query_returns_nothing(self):
+        self.assertEqual(self.store.search_messages(""), [])
+        self.assertEqual(self.store.search_messages("   "), [])
+
+    def test_no_match_returns_empty(self):
+        self.assertEqual(self.store.search_messages("量子力学"), [])
+
+    def test_limit_is_respected(self):
+        for i in range(10):
+            self.store.add_message(self.cid, "user", f"重复关键词 {i}")
+        self.assertLessEqual(len(self.store.search_messages("重复关键词", limit=3)), 3)
+
+    def test_snippet_has_context_ellipsis(self):
+        long_text = "前" * 80 + "关键" + "后" * 80
+        self.store.add_message(self.cid, "user", long_text)
+
+        snippet = self.store.search_messages("关键")[0]["snippet"]
+
+        self.assertTrue(snippet.startswith("…"))
+        self.assertTrue(snippet.endswith("…"))
+        self.assertIn("关键", snippet)
+
+    def test_newest_first(self):
+        self.store.add_message(self.cid, "user", "最新的关键词")
+        hits = self.store.search_messages("关键词")
+        self.assertIn("最新", hits[0]["snippet"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

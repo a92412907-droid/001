@@ -13,6 +13,7 @@ from pathlib import Path
 import streamlit as st
 
 import embeddings
+import export
 import rag
 import storage
 from llm import LLMError, get_config, load_dotenv, stream_chat
@@ -164,6 +165,30 @@ with st.sidebar:
             store.delete_conversation(st.session_state.conversation_id)
         st.session_state.conversation_id = None
         st.rerun()
+
+    current_id = st.session_state.conversation_id
+    if store and conversations and current_id:
+        current_title = next((c["title"] for c in conversations if c["id"] == current_id), "对话")
+        markdown = export.conversation_to_markdown(current_title, store.get_messages(current_id))
+        st.download_button(
+            "⬇️ 导出 Markdown",
+            data=markdown.encode("utf-8"),
+            file_name=f"{export.safe_filename(current_title)}.md",
+            mime="text/markdown",
+            use_container_width=True,
+            help="把当前会话存成 .md，可以直接贴进笔记",
+        )
+
+    keyword = st.text_input("🔍 搜索历史", placeholder="关键词…", help="在全部会话的消息里找")
+    if keyword.strip():
+        hits = store.search_messages(keyword, limit=12) if store else []
+        if not hits:
+            st.caption("没有匹配的内容")
+        for hit in hits:
+            label = f"{hit['title']} · {hit['snippet'][:28]}"
+            if st.button(label, key=f"hit-{hit['message_id']}", use_container_width=True):
+                st.session_state.conversation_id = hit["conversation_id"]
+                st.rerun()
 
     st.divider()
     if cfg["api_key"]:
