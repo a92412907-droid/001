@@ -46,6 +46,9 @@ MIN_USEFUL_CHARS = 60
 # RRF 融合常数，60 是原论文的经验值，越大越平滑
 RRF_K = 60
 
+# RAG 模式下最多带几条历史消息（两轮对话），再多就只增加成本
+MAX_HISTORY = 4
+
 
 def tokenize(text: str) -> list[str]:
     """把文本切成检索用的词元。
@@ -394,9 +397,24 @@ RAG_SYSTEM_PROMPT = """你是一个严谨的知识库问答助手，只能依据
 4. 用中文回答，简洁、有条理，必要时分点。"""
 
 
-def build_messages(question: str, context: str) -> list[dict[str, str]]:
-    """把资料和问题组装成 OpenAI 格式的消息列表。"""
-    return [
-        {"role": "system", "content": f"{RAG_SYSTEM_PROMPT}\n\n【资料】\n{context}"},
-        {"role": "user", "content": question},
+def build_messages(
+    question: str,
+    context: str,
+    history: Sequence[dict[str, str]] | None = None,
+) -> list[dict[str, str]]:
+    """把资料、历史对话和问题组装成 OpenAI 格式的消息列表。
+
+    只带最近 ``MAX_HISTORY`` 条历史：追问里的「它」「那个」需要上文才听得懂，
+    但整段历史都塞进每次请求既费钱又容易让模型跑题。
+    """
+    messages: list[dict[str, str]] = [
+        {"role": "system", "content": f"{RAG_SYSTEM_PROMPT}\n\n【资料】\n{context}"}
     ]
+    for item in (history or [])[-MAX_HISTORY:]:
+        role = item.get("role")
+        content = (item.get("content") or "").strip()
+        if role in {"user", "assistant"} and content:
+            messages.append({"role": role, "content": content})
+
+    messages.append({"role": "user", "content": question})
+    return messages

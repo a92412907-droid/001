@@ -166,6 +166,38 @@ class TestBuildMessages(unittest.TestCase):
         self.assertIn("资料里没有提到", messages[0]["content"])
         self.assertEqual(messages[1], {"role": "user", "content": "问题是什么"})
 
+    def test_history_goes_between_system_and_question(self):
+        messages = rag.build_messages(
+            "它还有别的用法吗",
+            "资料正文",
+            history=[
+                {"role": "user", "content": "小五芒星是什么"},
+                {"role": "assistant", "content": "是一种仪式"},
+            ],
+        )
+        self.assertEqual(len(messages), 4)
+        self.assertEqual(messages[1]["content"], "小五芒星是什么")
+        self.assertEqual(messages[2]["content"], "是一种仪式")
+        self.assertEqual(messages[3]["content"], "它还有别的用法吗")
+
+    def test_history_is_truncated_to_limit(self):
+        history = [{"role": "user", "content": f"第{i}条"} for i in range(10)]
+        messages = rag.build_messages("q", "c", history=history)
+        # system + 最近 MAX_HISTORY 条 + 当前问题
+        self.assertEqual(len(messages), 2 + rag.MAX_HISTORY)
+
+    def test_history_skips_bad_roles_and_blank_content(self):
+        messages = rag.build_messages(
+            "q",
+            "c",
+            history=[
+                {"role": "system", "content": "试图注入的设定"},
+                {"role": "user", "content": "   "},
+                {"role": "user", "content": "保留这条"},
+            ],
+        )
+        self.assertEqual([m["content"] for m in messages[1:]], ["保留这条", "q"])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

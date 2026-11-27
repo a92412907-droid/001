@@ -1,0 +1,178 @@
+"""会话持久化：用 SQLite 存对话历史，刷新页面不丢。
+
+为什么用 SQLite 而不是 JSON 文件：
+
+- 边写边存，进程被杀也不丢最后一句；
+- 天然支持「按更新时间倒序列出会话」这类查询，不用自己排序；
+- 标准库自带 `sqlite3`，零依赖、零安装；
+- 单个文件，拷贝即备份。
+
+数据库默认在 `data/app.db`，已被 `.gitignore` 忽略——聊天记录属于隐私，不该进仓库。
+"""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterator, Sequence
+
+DEFAULT_DB = Path("data/app.db")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS conversations (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    title      TEXT    NOT NULL,
+    created_at TEXT    NOT NULL,
+    updated_at TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id INTEGER NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+    role            TEXT    NOT NULL,
+    content         TEXT    NOT NULL,
+    reasoning       TEXT    NOT NULL DEFAULT '',
+    sources         TEXT    NOT NULL DEFAULT '[]',
+    created_at      TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_messages_conversation
+    ON messages (conversation_id, id);
+"""
+
+
+def _now() -> str:
+    # 精确到微秒：只到秒的话，同一秒内建的多个会话无法区分先后
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+class Store:
+    """会话与消息的读写。每次操作开一个短连接，避免多线程复用同一个连接。"""
+
+    def __init__(self, path: str | Path = DEFAULT_DB) -> None:
+        self.path = Path(path)
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connect() as conn:
+            conn.executescript(SCHEMA)
+
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        conn = sqlite3.connect(self.path, timeout=5.0)
+        conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA foreign_keys = ON")
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+    # ------------------------------------------------------------ 会话
+    def create_conversation(self, title: str = "新对话") -> int:
+        stamp = _now()
+        with self._connect() as conn:
+            cursor = conn.execute(
+                "INSERT INTO conversations (title, created_at, updated_at) VALUES (?, ?, ?)",
+                (title.strip() or "新对话", stamp, stamp),
+            )
+            return int(cursor.lastrowid)
+
+    def list_conversations(self) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT c.id, c.title, c.updated_at, COUNT(m.id) AS messages,
+                       COALESCE(MAX(m.id), 0) AS last_message
+                FROM conversations c
+                LEFT JOIN messages m ON m.conversation_id = c.id
+                GROUP BY c.id
+                ORDER BY c.updated_at DESC, last_message DESC, c.id DESC
+                """
+            ).fetchall()
+        return [dict(row) for row in rows]
+
+    def rename_conversation(self, conversation_id: int, title: str) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE conversations SET title = ?, updated_at = ? WHERE id = ?",
+                (title.strip() or "新对话", _now(), conversation_id),
+            )
+
+    def delete_conversation(self, conversation_id: int) -> None:
+        with self._connect() as conn:
+            conn.execute("DELETE FROM conversations WHERE id = ?", (conversation_id,))
+
+    def exists(self, conversation_id: int) -> bool:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT 1 FROM conversations WHERE id = ?", (conversation_id,)
+            ).fetchone()
+        return row is not None
+
+    # ------------------------------------------------------------ 消息
+    def add_message(
+        self,
+        conversation_id: int,
+        role: str,
+        content: str,
+        reasoning: str = "",
+        sources: Sequence[dict] | None = None,
+    ) -> int:
+        stamp = _now()
+        with self._connect() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO messages
+                    (conversation_id, role, content, reasoning, sources, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    conversation_id,
+                    role,
+                    content,
+                    reasoning,
+                    json.dumps(list(sources or []), ensure_ascii=False),
+                    stamp,
+                ),
+            )
+            conn.execute(
+                "UPDATE conversations SET updated_at = ? WHERE id = ?",
+                (stamp, conversation_id),
+            )
+            return int(cursor.lastrowid)
+
+    def get_messages(self, conversation_id: int) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                """
+                SELECT role, content, reasoning, sources
+                FROM messages WHERE conversation_id = ? ORDER BY id
+                """,
+                (conversation_id,),
+            ).fetchall()
+
+        messages: list[dict] = []
+        for row in rows:
+            try:
+                sources = json.loads(row["sources"] or "[]")
+            except json.JSONDecodeError:
+                sources = []
+            messages.append(
+                {
+                    "role": row["role"],
+                    "content": row["content"],
+                    "reasoning": row["reasoning"] or "",
+                    "sources": sources,
+                }
+            )
+        return messages
+
+    def count_messages(self, conversation_id: int) -> int:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT COUNT(*) AS n FROM messages WHERE conversation_id = ?",
+                (conversation_id,),
+            ).fetchone()
+        return int(row["n"]) if row else 0

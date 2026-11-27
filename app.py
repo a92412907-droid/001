@@ -1,6 +1,6 @@
 """AI 对话助手 —— Streamlit 界面层。
 
-职责只有三件事：攒会话状态、渲染消息、把用户的输入交给 llm / rag 两个模块。
+职责只有三件事：渲染、交互、把用户的输入交给 llm / rag / storage 三个模块。
 界面层不做网络请求，也不认识 HTTP 状态码。
 """
 
@@ -14,7 +14,9 @@ import streamlit as st
 
 import embeddings
 import rag
+import storage
 from llm import LLMError, get_config, load_dotenv, stream_chat
+
 BASE_DIR = Path(__file__).resolve().parent
 
 st.set_page_config(
@@ -35,6 +37,7 @@ for _key in ("API_KEY", "API_BASE", "CHAT_MODEL"):
 
 cfg = get_config()
 INDEX_PATH = BASE_DIR / os.getenv("RAG_INDEX", "data/kb/chunks.jsonl")
+DB_PATH = BASE_DIR / os.getenv("CHAT_DB", "data/app.db")
 
 DEFAULT_SYSTEM_PROMPT = "你是一个乐于助人的中文助手。回答准确、简洁，不确定时直接说明。"
 MODELS = ["deepseek-chat", "deepseek-reasoner"]
@@ -60,11 +63,22 @@ def load_retriever(path: str) -> rag.Retriever | None:
         return None
 
 
+@st.cache_resource(show_spinner=False)
+def load_store(path: str) -> storage.Store:
+    return storage.Store(path)
+
+
 retriever = load_retriever(str(INDEX_PATH))
 
+try:
+    store: storage.Store | None = load_store(str(DB_PATH))
+except Exception as exc:  # 数据库写不进去时不能让整个页面崩掉
+    store = None
+    st.error(f"会话数据库打不开：{exc}")
+
 # ---------------------------------------------------------------- 会话状态
-if "messages" not in st.session_state:
-    st.session_state.messages = []
+if "conversation_id" not in st.session_state:
+    st.session_state.conversation_id = None
 
 # ---------------------------------------------------------------- 侧边栏
 with st.sidebar:
@@ -122,8 +136,33 @@ with st.sidebar:
         top_k = st.slider("检索段数", 1, 8, 4, help="送给模型的资料条数，越多越全但越慢越贵。")
 
     st.divider()
-    if st.button("🗑️ 清空对话", use_container_width=True):
-        st.session_state.messages = []
+    st.subheader("🗂 对话记录")
+
+    conversations = store.list_conversations() if store else []
+    if conversations:
+        labels = {c["id"]: f"{c['title']}（{c['messages']} 条）" for c in conversations}
+        ids = [c["id"] for c in conversations]
+        current = st.session_state.conversation_id
+        if current not in ids:
+            current = ids[0]
+            st.session_state.conversation_id = current
+        chosen = st.selectbox(
+            "历史对话",
+            ids,
+            index=ids.index(current),
+            format_func=lambda cid: labels.get(cid, str(cid)),
+            label_visibility="collapsed",
+        )
+        st.session_state.conversation_id = chosen
+
+    col_new, col_del = st.columns(2)
+    if col_new.button("➕ 新对话", use_container_width=True):
+        st.session_state.conversation_id = None
+        st.rerun()
+    if conversations and col_del.button("🗑️ 删除", use_container_width=True):
+        if st.session_state.conversation_id:
+            store.delete_conversation(st.session_state.conversation_id)
+        st.session_state.conversation_id = None
         st.rerun()
 
     st.divider()
@@ -135,7 +174,7 @@ with st.sidebar:
 
 # ---------------------------------------------------------------- 主体
 st.title("💬 AI 对话助手")
-st.caption("Streamlit + DeepSeek · 流式输出 · 本地知识库问答")
+st.caption("Streamlit + DeepSeek · 流式输出 · 本地知识库 · 会话自动保存")
 
 if not cfg["api_key"]:
     st.warning("还没配置 API Key，先完成这一步再聊天：", icon="⚠️")
@@ -160,8 +199,10 @@ def render_sources(sources: list[dict]) -> None:
             st.caption(item["preview"] + "…")
 
 
-# 重放历史消息
-for msg in st.session_state.messages:
+conversation_id = st.session_state.conversation_id
+history = store.get_messages(conversation_id) if (store and conversation_id) else []
+
+for msg in history:
     with st.chat_message(msg["role"]):
         if msg.get("reasoning"):
             with st.expander("查看思考过程"):
@@ -169,12 +210,31 @@ for msg in st.session_state.messages:
         st.markdown(msg["content"])
         render_sources(msg.get("sources", []))
 
+if not history:
+    st.caption("👋 开始你的第一个问题吧。对话会自动存进本地数据库，刷新不丢。")
+
 placeholder_text = "就知识库内容提问…" if use_kb else "问点什么…（Enter 发送，Shift+Enter 换行）"
 
 if prompt := st.chat_input(placeholder_text):
-    st.session_state.messages.append({"role": "user", "content": prompt})
+    # 第一句话同时充当会话标题
+    if store is None:
+        st.error("会话数据库不可用，本次对话不会保存。")
+
+    if conversation_id is None and store is not None:
+        title = prompt.strip().splitlines()[0][:24]
+        conversation_id = store.create_conversation(title)
+        st.session_state.conversation_id = conversation_id
+
+    if store is not None and conversation_id is not None:
+        store.add_message(conversation_id, "user", prompt)
+
     with st.chat_message("user"):
         st.markdown(prompt)
+
+    # 重新读一次，把刚存进去的用户消息带进上下文
+    history = store.get_messages(conversation_id) if (store and conversation_id) else [
+        {"role": "user", "content": prompt}
+    ]
 
     # ---- 检索（只影响这一轮）
     sources: list[dict] = []
@@ -182,15 +242,15 @@ if prompt := st.chat_input(placeholder_text):
         hits = retriever.search(prompt, k=top_k)
         if hits:
             context, sources = rag.build_context(hits, max_chars=2400)
-            payload = rag.build_messages(prompt, context)
+            payload = rag.build_messages(prompt, context, history=history[:-1])
             st.caption(f"🔍 检索到 {len(hits)} 段资料，基于资料作答")
         else:
             payload = [{"role": "system", "content": system_prompt}] if system_prompt.strip() else []
-            payload += [{"role": m["role"], "content": m["content"]} for m in st.session_state.messages]
+            payload += [{"role": m["role"], "content": m["content"]} for m in history]
             st.warning("知识库里没检索到相关内容，本次按普通对话回答。", icon="🔍")
     else:
         payload = [{"role": "system", "content": system_prompt}] if system_prompt.strip() else []
-        payload += [{"role": m["role"], "content": m["content"]} for m in st.session_state.messages]
+        payload += [{"role": m["role"], "content": m["content"]} for m in history]
 
     with st.chat_message("assistant"):
         box = st.empty()
@@ -231,12 +291,13 @@ if prompt := st.chat_input(placeholder_text):
                 st.markdown(reasoning)
         render_sources(sources)
 
-    st.session_state.messages.append(
-        {
-            "role": "assistant",
-            "content": answer,
-            "reasoning": reasoning,
-            "sources": sources,
-        }
-    )
+    if store is not None and conversation_id is not None:
+        store.add_message(
+            conversation_id,
+            "assistant",
+            answer,
+            reasoning=reasoning,
+            sources=sources,
+        )
+
     st.rerun()
