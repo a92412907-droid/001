@@ -30,3 +30,6 @@ Thumbs.db
 
 # 本地临时目录
 _scratch/
+
+# 知识库索引：可能包含有版权的原文，不入库；用 build_index.py 自己生成
+data/kb/
