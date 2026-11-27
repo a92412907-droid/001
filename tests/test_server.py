@@ -113,5 +113,46 @@ class TestExcerptApi(ServerCase):
         self.assertEqual(status, 400)
 
 
+class TestLeadApi(ServerCase):
+    def test_short_contact_rejected(self):
+        status, body = self._post("/api/lead", {"contact": "1"})
+        self.assertEqual(status, 400)
+        self.assertIn("error", json.loads(body))
+
+    def test_valid_lead_is_stored(self):
+        status, body = self._post(
+            "/api/lead",
+            {"name": "测试", "contact": "wx_unit_test", "intent": "塔罗", "source": "test"},
+        )
+        self.assertEqual(status, 200)
+        data = json.loads(body)
+        self.assertTrue(data["ok"])
+        self.assertGreater(data["id"], 0)
+
+
+class TestAstroApi(ServerCase):
+    def test_bad_date_rejected(self):
+        status, body = self._post(
+            "/api/astro",
+            {"a": {"date": "1990/07/15"}, "b": {"date": "1992-03-08"}},
+        )
+        self.assertEqual(status, 400)
+        self.assertIn("生日", json.loads(body)["error"])
+
+    def test_unknown_city_rejected(self):
+        status, body = self._post(
+            "/api/astro",
+            {"a": {"date": "1990-07-15", "city": "不存在市"}, "b": {"date": "1992-03-08"}},
+        )
+        self.assertEqual(status, 400)
+
+
+class TestTarotApi(ServerCase):
+    def test_empty_cards_rejected(self):
+        status, body = self._post("/api/tarot", {"spread": "时间之流", "cards": []})
+        self.assertEqual(status, 400)
+        self.assertIn("error", json.loads(body))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

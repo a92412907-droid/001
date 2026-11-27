@@ -231,7 +231,7 @@
   /* ----------------------------------------------------------
      6. 问卜：调后端知识库
      ---------------------------------------------------------- */
-  function bindOracle() {
+  function bindOracle(modal) {
     const form = document.getElementById("oracle-form");
     if (!form) return;
 
@@ -240,7 +240,44 @@
     const out = document.getElementById("oracle-out");
     const answerEl = document.getElementById("oracle-answer");
     const sourcesEl = document.getElementById("oracle-sources");
+    const suggestEl = document.getElementById("oracle-suggestions");
     const status = document.getElementById("oracle-status");
+
+    const escapeHtml = (str) =>
+      String(str).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+    function renderSources(list) {
+      sourcesEl.innerHTML = "";
+      list.forEach((item) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "source-chip";
+        chip.textContent = `[${item.index}] ${item.label}`;
+        chip.addEventListener("click", () => {
+          modal.open({
+            kicker: "典籍原文",
+            title: item.label,
+            html: `<p style="line-height:2;font-size:.95rem">${escapeHtml(item.text || item.preview)}…</p>`,
+          });
+        });
+        sourcesEl.appendChild(chip);
+      });
+    }
+
+    function renderSuggestions(list) {
+      suggestEl.innerHTML = "";
+      (list || []).forEach((question) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "suggest-chip";
+        chip.textContent = question;
+        chip.addEventListener("click", () => {
+          input.value = question;
+          form.requestSubmit();
+        });
+        suggestEl.appendChild(chip);
+      });
+    }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -268,12 +305,8 @@
         }
 
         answerEl.textContent = data.answer;
-        sourcesEl.innerHTML = "";
-        (data.sources || []).forEach((s) => {
-          const span = document.createElement("span");
-          span.textContent = `[${s.index}] ${s.label} · 相关度 ${s.score}`;
-          sourcesEl.appendChild(span);
-        });
+        renderSources(data.sources || []);
+        renderSuggestions(data.suggestions || []);
         out.hidden = false;
         status.textContent = "";
       } catch (err) {
@@ -433,6 +466,9 @@
      ---------------------------------------------------------- */
   function bindModal() {
     const overlay = document.getElementById("overlay");
+    // 子页面（比如星盘页）不一定有浮层，给一个空实现，别让 boot 中断
+    if (!overlay) return { open() {}, close() {} };
+
     const art = document.getElementById("modal-art");
     const kicker = document.getElementById("modal-kicker");
     const title = document.getElementById("modal-title");
@@ -566,7 +602,7 @@
     bindDeck(modal);
     bindServices(modal);
     bindLibrary(modal);
-    bindOracle();
+    bindOracle(modal);
     bindBooking();
   };
 

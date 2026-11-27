@@ -50,6 +50,16 @@ CREATE TABLE IF NOT EXISTS articles (
     model      TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS leads (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL DEFAULT '',
+    contact    TEXT NOT NULL,
+    intent     TEXT NOT NULL DEFAULT '',
+    source     TEXT NOT NULL DEFAULT '',
+    payload    TEXT NOT NULL DEFAULT '{}',
+    created_at TEXT NOT NULL
+);
 """
 
 
@@ -250,6 +260,39 @@ class Store:
         with self._connect() as conn:
             rows = conn.execute("SELECT slug, created_at FROM articles").fetchall()
         return {row["slug"]: row["created_at"] for row in rows}
+    # ------------------------------------------------------------ 线索
+    def add_lead(
+        self,
+        contact: str,
+        name: str = "",
+        intent: str = "",
+        source: str = "",
+        payload: dict | None = None,
+    ) -> int:
+        """记录一条留资。contact 一般是微信号或手机号。"""
+        with self._connect() as conn:
+            cursor = conn.execute(
+                """
+                INSERT INTO leads (name, contact, intent, source, payload, created_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    name.strip(),
+                    contact.strip(),
+                    intent.strip(),
+                    source.strip(),
+                    json.dumps(payload or {}, ensure_ascii=False),
+                    _now(),
+                ),
+            )
+            return int(cursor.lastrowid)
+
+    def count_leads(self) -> int:
+        with self._connect() as conn:
+            row = conn.execute("SELECT COUNT(*) AS n FROM leads").fetchone()
+        return int(row["n"]) if row else 0
+
+    # ------------------------------------------------------------ 搜索
     def search_messages(self, query: str, limit: int = 20, window: int = 40) -> list[dict]:
         """在全部历史消息里做子串搜索，返回带上下文的片段。
 

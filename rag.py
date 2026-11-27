@@ -381,6 +381,8 @@ def build_context(
                 "label": chunk.source_label,
                 "score": round(float(score), 2),
                 "preview": chunk.text.strip()[:100],
+                # 供前端「点开看原文」用，长度够看清一段，又不至于把整段塞进响应
+                "text": chunk.text.strip()[:600],
             }
         )
         used += len(block) + 2

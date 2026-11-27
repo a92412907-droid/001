@@ -35,9 +35,11 @@
   <nav class="nav">
     <a href="#about">理念</a>
     <a href="#services">服务</a>
-    <a href="#tarot">塔罗</a>
+    <a href="tarot.html">塔罗</a>
+    <a href="astro.html">星盘</a>
     <a href="#library">典籍</a>
     <a href="#oracle">问卜</a>
+    <span class="quota" data-quota></span>
     <a class="nav-cta" href="#booking">预约</a>
   </nav>
 </header>
@@ -145,6 +147,9 @@
   <noscript>
     <p class="deck-fallback">牌阵需要 JavaScript 才能展开。文字内容（理念、服务、典籍）不受影响，你也可以直接往下用「问卜」提问。</p>
   </noscript>
+  <div class="deck-cta" data-reveal>
+    <a class="btn btn-gold" href="tarot.html">开始一次塔罗占卜 →</a>
+  </div>
   <p class="deck-note" data-reveal>点开任意一张，看它的正位与逆位。牌面为手绘，构成参考韦特体系。</p>
 </section>
 
@@ -199,6 +204,10 @@
     <div class="oracle-out" id="oracle-out" hidden>
       <div class="oracle-answer" id="oracle-answer"></div>
       <div class="oracle-sources" id="oracle-sources"></div>
+      <div class="oracle-follow">
+        <p class="follow-label">你可能还想了解</p>
+        <div class="follow-chips" id="oracle-suggestions"></div>
+      </div>
     </div>
     <p class="oracle-status" id="oracle-status" role="status" aria-live="polite"></p>
   </div>
@@ -279,6 +288,7 @@
 </div>
 
 <script src="deck.js"></script>
+<script src="funnel.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

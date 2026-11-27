@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>星盘关系分析 · 子夜星台</title>
+<meta name="description" content="输入双方出生信息，生成个人星盘与双人合盘：日月升、行星落宫、交叉相位与关系解读。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Cinzel:wght@400&family=Noto+Serif+SC:wght@200;300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body class="page-astro">
+
+<a class="skip" href="#main">跳到正文</a>
+
+<div class="sky" aria-hidden="true">
+  <div class="sky-layer" data-depth="0.10" id="stars-far"></div>
+  <div class="sky-layer" data-depth="0.24" id="stars-mid"></div>
+  <div class="sky-layer" data-depth="0.38" id="stars-near"></div>
+  <div class="moonbeam"></div>
+  <div class="vignette"></div>
+</div>
+
+<header class="site-head scrolled">
+  <a class="mark" href="index.html">
+    <span class="mark-name">子夜星台</span>
+    <span class="mark-sub">SIDEREA NOCTE</span>
+  </a>
+  <nav class="nav">
+    <a href="index.html#services">服务</a>
+    <a href="tarot.html">塔罗</a>
+    <a href="astro.html" class="is-current">星盘</a>
+    <a href="index.html#library">典籍</a>
+    <a href="index.html#oracle">问卜</a>
+    <span class="quota" data-quota></span>
+  </nav>
+</header>
+
+<main id="main" class="flow">
+
+  <section class="flow-hero">
+    <p class="eyebrow">本 命 盘 · 合 盘</p>
+    <h1>星盘关系分析</h1>
+    <p class="flow-lede">
+      两张盘放在一起，看的是你们怎么相处，而不是配不配。
+      需要双方准确的出生日期；时间越准，上升与宫位越可靠。
+    </p>
+  </section>
+
+  <section class="step">
+    <p class="step-no">壹</p>
+    <h2>填写两个人的出生信息</h2>
+    <form class="astro-form" id="astro-form">
+      <div class="person-grid">
+        <fieldset class="person">
+          <legend>A · 你</legend>
+          <div class="field">
+            <label for="a-date">出生日期</label>
+            <input id="a-date" name="a-date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="a-time">出生时间</label>
+            <input id="a-time" name="a-time" type="time" value="12:00">
+          </div>
+          <div class="field">
+            <label for="a-city">出生城市</label>
+            <select id="a-city" name="a-city"></select>
+          </div>
+        </fieldset>
+
+        <fieldset class="person">
+          <legend>B · 对方</legend>
+          <div class="field">
+            <label for="b-date">出生日期</label>
+            <input id="b-date" name="b-date" type="date" required>
+          </div>
+          <div class="field">
+            <label for="b-time">出生时间</label>
+            <input id="b-time" name="b-time" type="time" value="12:00">
+          </div>
+          <div class="field">
+            <label for="b-city">出生城市</label>
+            <select id="b-city" name="b-city"></select>
+          </div>
+        </fieldset>
+      </div>
+
+      <button class="btn btn-gold" type="submit" id="astro-btn">生成星盘</button>
+      <p class="form-status" id="astro-status" role="status" aria-live="polite"></p>
+      <p class="astro-disclaimer">
+        星历为简化算法（误差约 1°），星座交界日前后可能差一个星座。用于了解互动模式，不作命理断言。
+      </p>
+    </form>
+  </section>
+
+  <section class="step" data-step="result" hidden>
+    <p class="step-no">贰</p>
+    <h2>两张盘</h2>
+
+    <div class="big-three">
+      <div class="bt-card" id="bt-a"></div>
+      <div class="bt-card" id="bt-b"></div>
+    </div>
+
+    <div class="wheel-wrap">
+      <div class="wheel" id="wheel"></div>
+      <div class="wheel-legend">
+        <span><i class="dot dot-a"></i>A 内圈</span>
+        <span><i class="dot dot-b"></i>B 外圈</span>
+        <span><i class="dot dot-line"></i>交叉主要相位</span>
+      </div>
+    </div>
+
+    <div class="astro-tables">
+      <div class="table-block" id="table-a"></div>
+      <div class="table-block" id="table-b"></div>
+    </div>
+
+    <div class="aspect-block" id="aspects"></div>
+
+    <h2>关系解读</h2>
+    <div class="reading-panel" id="astro-reading"></div>
+    <div id="astro-cta"></div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="moon-phases" aria-hidden="true"><span>☾</span><span>◐</span><span>○</span><span>◑</span><span>☽</span></div>
+  <p class="foot-line">子夜星台 · SIDEREA NOCTE</p>
+  <p class="foot-meta">© 2026 · 简明星历 · 解读仅供参照</p>
+</footer>
+
+<script src="funnel.js"></script>
+<script src="main.js"></script>
+<script src="astro.js"></script>
+</body>
+</html>
+</body>
+</html>

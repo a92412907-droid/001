@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    子夜星台 · SIDEREA NOCTE
    暗色秘境 / 观星台气质
    配色：午夜蓝紫 + 暗金 + 月光银
@@ -24,7 +24,7 @@
 
 *,*::before,*::after{box-sizing:border-box}
 
-html{scroll-behavior:smooth;overflow-x:clip}
+html{scroll-behavior:smooth;overflow-x:clip;scroll-padding-top:6.5rem}
 
 body{
   margin:0;
@@ -818,6 +818,250 @@ html.js [data-reveal].in{opacity:1;transform:none}
 .modal-desc li{font-size:.9rem;line-height:1.9;color:rgba(232,228,240,.68)}
 
 /* ============================================================
+   子页面：塔罗 / 星盘
+   ============================================================ */
+.flow{padding:9rem clamp(1.4rem,5vw,4rem) 4rem;max-width:1120px;margin:0 auto}
+.flow-hero{max-width:640px;margin:0 auto 4rem;text-align:center}
+.flow-hero h1{
+  font-family:var(--serif);font-weight:300;
+  font-size:clamp(2.2rem,5vw,3.4rem);letter-spacing:.2em;text-indent:.2em;
+  margin:.6rem 0 1.2rem;color:rgba(240,236,248,.95);
+}
+.flow-lede{color:rgba(232,228,240,.62);font-size:.95rem;line-height:1.95}
+
+.step{position:relative;margin:0 0 4.5rem;padding-top:2.2rem;border-top:1px solid rgba(232,228,240,.08);scroll-margin-top:6.5rem}
+.step-no{
+  position:absolute;top:1.6rem;right:0;
+  font-family:var(--serif);font-size:.9rem;letter-spacing:.3em;
+  color:rgba(201,169,98,.4);
+}
+.step h2{font-family:var(--serif);font-weight:300;font-size:clamp(1.3rem,2.4vw,1.8rem);
+  letter-spacing:.14em;margin:0 0 1rem;color:rgba(240,236,248,.9)}
+.step-hint{color:rgba(232,228,240,.5);font-size:.82rem;margin:-.4rem 0 1.6rem}
+
+/* 免费额度徽章 */
+.quota{
+  font-size:.62rem;letter-spacing:.16em;color:rgba(201,169,98,.8);
+  border:1px solid rgba(201,169,98,.28);border-radius:999px;
+  padding:.28rem .7rem;white-space:nowrap;
+}
+.quota.is-empty{color:rgba(232,228,240,.4);border-color:rgba(232,228,240,.14)}
+
+/* ---------- 牌阵选择 ---------- */
+.spread-list{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+.spread-option{
+  position:relative;display:flex;flex-direction:column;gap:.55rem;text-align:left;
+  padding:1.4rem 1.3rem;background:transparent;cursor:pointer;
+  border:1px solid rgba(232,228,240,.12);font-family:inherit;color:inherit;
+  transition:border-color .45s var(--ease),background .45s var(--ease),transform .45s var(--ease);
+}
+.spread-option:hover{border-color:rgba(201,169,98,.45);transform:translateY(-3px)}
+.spread-option.is-active{border-color:rgba(201,169,98,.75);background:rgba(201,169,98,.05)}
+.spread-name{font-family:var(--serif);font-size:1.05rem;letter-spacing:.18em;color:rgba(240,236,248,.92)}
+.spread-desc{font-size:.76rem;line-height:1.7;color:rgba(232,228,240,.5)}
+.spread-count{
+  font-family:var(--serif);font-size:.66rem;letter-spacing:.24em;
+  color:rgba(201,169,98,.6);
+}
+
+/* ---------- 牌阵区 ---------- */
+.spread{
+  position:relative;width:100%;margin:1.4rem auto 2rem;
+}
+.spread--wide{height:340px;max-width:640px}
+.spread--single{height:380px;max-width:300px}
+.spread--cross{height:560px;max-width:700px}
+
+.slot{position:absolute;transform:translate(-50%,-50%);width:clamp(56px,7vw,86px)}
+.slot-label{
+  position:absolute;left:50%;bottom:-1.55rem;transform:translateX(-50%);
+  font-size:.62rem;letter-spacing:.14em;white-space:nowrap;
+  color:rgba(232,228,240,.45);
+}
+/* 凯尔特十字第 2 张（阻碍）横压在第 1 张上，标签挪到右侧免得打架 */
+.spread--cross .slot:nth-child(2){transform:translate(-50%,-50%) translateY(6px)}
+.spread--cross .slot:nth-child(2) .flip-card{transform:rotate(var(--rot,90deg)) scale(.9)}
+.spread--cross .slot:nth-child(2) .flip-card.is-flipped{transform:rotate(var(--rot,90deg)) scale(.9) rotateY(180deg)}
+.spread--cross .slot:nth-child(2) .slot-label{
+  left:calc(100% + .9rem);bottom:50%;transform:translateY(50%);
+}
+
+.flip-card{
+  position:relative;display:block;width:100%;aspect-ratio:3/5;
+  padding:0;border:0;background:none;cursor:pointer;appearance:none;
+  transform-style:preserve-3d;transform:rotate(var(--rot,0deg));
+  transition:transform .7s cubic-bezier(.3,.9,.3,1);
+  -webkit-tap-highlight-color:transparent;
+}
+.flip-card.is-flipped{transform:rotate(var(--rot,0deg)) rotateY(180deg)}
+.flip-back,.flip-face{
+  position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  border:1px solid rgba(201,169,98,.35);border-radius:3px;overflow:hidden;
+}
+.flip-back{
+  background:
+    radial-gradient(circle at 50% 42%, rgba(201,169,98,.16) 0%, transparent 58%),
+    linear-gradient(160deg,#1d1738 0%,#100d24 60%,#171232 100%);
+}
+.flip-back::before{
+  content:"";position:absolute;inset:7px;border:1px solid rgba(201,169,98,.18);
+}
+.flip-back::after{
+  content:"✶";position:absolute;inset:0;display:grid;place-items:center;
+  font-size:1.1rem;color:rgba(201,169,98,.45);
+}
+.flip-face{transform:rotateY(180deg);background:#120e28}
+.flip-face svg{width:100%;height:100%;display:block}
+.flip-card:hover .flip-back{border-color:rgba(201,169,98,.7)}
+.flip-card:focus-visible{outline:1px solid var(--gold-soft);outline-offset:3px}
+
+.spread-actions{display:flex;gap:1rem;justify-content:center;flex-wrap:wrap}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+/* ---------- 解读面板 ---------- */
+.reading-panel{
+  margin-top:1.4rem;padding:1.8rem clamp(1.1rem,3vw,2.2rem);
+  border-left:1px solid rgba(201,169,98,.34);
+  background:linear-gradient(90deg,rgba(22,18,42,.55),transparent 74%);
+  max-width:72ch;
+}
+.reading-panel h4{
+  font-family:var(--serif);font-weight:400;font-size:.95rem;
+  letter-spacing:.2em;color:rgba(201,169,98,.85);margin:1.6rem 0 .6rem;
+}
+.reading-panel h4:first-child{margin-top:0}
+.reading-panel p{font-size:.94rem;line-height:2;color:rgba(232,228,240,.74);margin:0 0 .7rem}
+.reading-note{color:rgba(232,228,240,.45);font-size:.86rem}
+
+/* ---------- 转化卡片 ---------- */
+.cta-card{
+  margin-top:2.6rem;padding:1.8rem clamp(1.2rem,3vw,2rem);
+  border:1px solid rgba(201,169,98,.3);
+  background:linear-gradient(150deg,rgba(32,25,58,.7),rgba(14,10,26,.6));
+  max-width:72ch;
+}
+.cta-kicker{font-family:var(--serif);font-size:.62rem;letter-spacing:.4em;
+  color:rgba(201,169,98,.6);text-transform:uppercase;margin:0 0 .6rem}
+.cta-card h4{font-family:var(--serif);font-weight:300;font-size:1.2rem;
+  letter-spacing:.1em;color:rgba(242,238,250,.92);margin:0 0 .6rem}
+.cta-card p{font-size:.85rem;line-height:1.85;color:rgba(232,228,240,.55);margin:0 0 1.2rem}
+.cta-note{font-size:.68rem !important;letter-spacing:.14em;color:rgba(232,228,240,.35) !important;margin-top:.9rem !important}
+
+/* ---------- 留资浮层 ---------- */
+.lead-modal{grid-template-columns:1fr;max-width:460px}
+.lead-body{width:100%}
+.lead-sub{font-size:.84rem;line-height:1.9;color:rgba(232,228,240,.55);margin:0 0 1.6rem}
+.lead-form .field{margin-bottom:1.3rem}
+.lead-done{text-align:center;padding:1rem 0}
+.lead-done-title{font-family:var(--serif);font-size:1.3rem;letter-spacing:.2em;
+  color:rgba(201,169,98,.9);margin:0 0 .8rem}
+.lead-done p{font-size:.84rem;color:rgba(232,228,240,.55);line-height:1.9}
+.qr-slot{
+  margin:1.4rem auto 0;width:180px;height:180px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6rem;
+  border:1px dashed rgba(201,169,98,.35);
+  color:rgba(201,169,98,.55);font-size:.72rem;letter-spacing:.2em;
+  padding:1rem;
+}
+.qr-slot small{font-size:.62rem;letter-spacing:.04em;line-height:1.6;color:rgba(232,228,240,.3)}
+
+/* ============================================================
+   星盘
+   ============================================================ */
+.person-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(1.4rem,3vw,2.6rem);margin-bottom:1.6rem}
+.person{border:1px solid rgba(232,228,240,.1);padding:1.4rem 1.3rem;border-radius:2px}
+.person legend{
+  font-family:var(--serif);font-size:.78rem;letter-spacing:.3em;
+  color:rgba(201,169,98,.75);padding:0 .6rem;
+}
+.astro-disclaimer{
+  margin-top:1.4rem;font-size:.7rem;line-height:1.9;
+  color:rgba(232,228,240,.32);max-width:56ch;
+}
+
+.big-three{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;margin-bottom:2.6rem}
+.bt-card{border:1px solid rgba(232,228,240,.1);padding:1.4rem 1.3rem}
+.bt-label{font-family:var(--serif);font-size:.72rem;letter-spacing:.3em;
+  color:rgba(201,169,98,.7);margin:0 0 1rem}
+.bt-item{display:flex;align-items:center;gap:.9rem;margin-bottom:.9rem}
+.bt-sign{font-size:1.5rem;color:rgba(201,169,98,.85);line-height:1;width:1.6rem;text-align:center}
+.bt-text{display:flex;flex-direction:column;gap:.1rem}
+.bt-text b{font-weight:400;font-size:.8rem;letter-spacing:.18em;color:rgba(232,228,240,.55)}
+.bt-text em{font-style:normal;font-family:var(--serif);font-size:1rem;letter-spacing:.08em;color:rgba(240,236,248,.9)}
+
+.wheel-wrap{text-align:center;margin-bottom:2.6rem}
+.wheel{max-width:520px;margin:0 auto}
+.wheel svg{width:100%;height:auto;display:block}
+.wheel-legend{
+  display:flex;gap:1.4rem;justify-content:center;flex-wrap:wrap;margin-top:1rem;
+  font-size:.66rem;letter-spacing:.14em;color:rgba(232,228,240,.4);
+}
+.wheel-legend .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:.4rem}
+
+/* 星座与行星符号：强制文字呈现，别退回彩色 emoji */
+.wheel text,.bt-sign,.planet-table td.glyph{
+  font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",serif;
+  font-variant-emoji:text;
+}
+.dot-a{background:rgba(232,228,240,.85)}
+.dot-b{background:rgba(139,120,200,.9)}
+.dot-line{background:rgba(201,169,98,.6)}
+
+.astro-tables{display:grid;grid-template-columns:1fr 1fr;gap:1.6rem;margin-bottom:2.4rem}
+.table-label{font-family:var(--serif);font-size:.72rem;letter-spacing:.3em;
+  color:rgba(201,169,98,.7);margin:0 0 .9rem}
+.planet-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.planet-table th{
+  text-align:left;font-weight:400;font-size:.64rem;letter-spacing:.2em;
+  color:rgba(232,228,240,.35);padding:.4rem .3rem;border-bottom:1px solid rgba(232,228,240,.1);
+}
+.planet-table td{padding:.5rem .3rem;border-bottom:1px solid rgba(232,228,240,.05);
+  color:rgba(232,228,240,.72)}
+.planet-table td.glyph{color:rgba(201,169,98,.8);font-size:1rem;width:1.6rem}
+.planet-table td.num{font-family:var(--serif);letter-spacing:.08em;color:rgba(232,228,240,.55)}
+
+.aspect-list{list-style:none;margin:0;padding:0}
+.aspect-list li{
+  display:flex;align-items:center;gap:1rem;flex-wrap:wrap;
+  padding:.55rem 0;border-bottom:1px solid rgba(232,228,240,.05);
+  font-size:.82rem;color:rgba(232,228,240,.7);
+}
+.asp-type{
+  font-family:var(--serif);font-size:.72rem;letter-spacing:.16em;
+  padding:.12rem .5rem;border:1px solid currentColor;border-radius:999px;
+}
+.asp-type.soft{color:rgba(201,169,98,.85)}
+.asp-type.hard{color:rgba(170,120,205,.9)}
+.asp-type.neutral{color:rgba(232,228,240,.5)}
+.asp-orb{font-size:.68rem;letter-spacing:.1em;color:rgba(232,228,240,.35);margin-left:auto}
+
+/* ============================================================
+   问卜：原文链接与延伸问题
+   ============================================================ */
+.oracle-sources{flex-direction:row;flex-wrap:wrap;gap:.6rem}
+.source-chip{
+  background:transparent;border:1px solid rgba(201,169,98,.3);border-radius:999px;
+  color:rgba(201,169,98,.85);font-family:inherit;font-size:.68rem;letter-spacing:.1em;
+  padding:.3rem .75rem;cursor:pointer;
+  transition:border-color .4s var(--ease),background .4s var(--ease);
+}
+.source-chip:hover{border-color:rgba(201,169,98,.7);background:rgba(201,169,98,.07)}
+
+.oracle-follow{margin-top:1.8rem;padding-top:1.2rem;border-top:1px solid rgba(232,228,240,.07)}
+.follow-label{font-family:var(--serif);font-size:.68rem;letter-spacing:.34em;
+  color:rgba(201,169,98,.6);margin:0 0 .8rem;text-transform:uppercase}
+.follow-chips{display:flex;flex-wrap:wrap;gap:.6rem}
+.suggest-chip{
+  background:transparent;border:1px solid rgba(232,228,240,.16);border-radius:2px;
+  color:rgba(232,228,240,.72);font-family:inherit;font-size:.76rem;
+  padding:.45rem .9rem;cursor:pointer;text-align:left;
+  transition:border-color .4s var(--ease),color .4s var(--ease),transform .4s var(--ease);
+}
+.suggest-chip:hover{border-color:rgba(201,169,98,.55);color:rgba(240,236,248,.95);transform:translateY(-2px)}
+
+.deck-cta{text-align:center;margin-top:2.4rem}
+
+/* ============================================================
    响应式
    ============================================================ */
 @media (max-width:1180px){
@@ -830,6 +1074,11 @@ html.js [data-reveal].in{opacity:1;transform:none}
   .booking-inner{grid-template-columns:1fr}
   .about-inner{grid-template-columns:1px 1fr;gap:1.4rem}
   .nav a:not(.nav-cta){font-size:.66rem;letter-spacing:.2em}
+  .spread-list{grid-template-columns:1fr}
+  .person-grid{grid-template-columns:1fr}
+  .big-three{grid-template-columns:1fr}
+  .astro-tables{grid-template-columns:1fr}
+  .flow{padding-top:7.5rem}
 }
 
 @media (max-width:760px){
@@ -850,6 +1099,14 @@ html.js [data-reveal].in{opacity:1;transform:none}
   .cursor-glow{display:none}
   .oracle-form{flex-direction:column;align-items:stretch;gap:1.2rem}
   .oracle-form .btn{width:100%}
+  .flow{padding:6.5rem 1.2rem 3rem}
+  .spread--cross{height:440px}
+  .spread--wide{height:280px}
+  .slot{width:clamp(52px,15vw,72px)}
+  .slot-label{font-size:.56rem;bottom:-1.3rem}
+  .step-no{position:static;display:block;margin-bottom:.4rem}
+  .wheel{max-width:340px}
+  .quota{display:none}
 }
 
 /* ============================================================

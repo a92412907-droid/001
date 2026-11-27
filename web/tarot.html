@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>塔罗占卜 · 子夜星台</title>
+<meta name="description" content="时间之流、单张指引、凯尔特十字。黑猫韦特牌阵，抽牌、翻牌、解读。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500&family=Cinzel:wght@400&family=Noto+Serif+SC:wght@200;300;400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body class="page-tarot">
+
+<a class="skip" href="#main">跳到正文</a>
+
+<div class="sky" aria-hidden="true">
+  <div class="sky-layer" data-depth="0.10" id="stars-far"></div>
+  <div class="sky-layer" data-depth="0.24" id="stars-mid"></div>
+  <div class="sky-layer" data-depth="0.38" id="stars-near"></div>
+  <div class="moonbeam"></div>
+  <div class="vignette"></div>
+</div>
+
+<header class="site-head scrolled">
+  <a class="mark" href="index.html">
+    <span class="mark-name">子夜星台</span>
+    <span class="mark-sub">SIDEREA NOCTE</span>
+  </a>
+  <nav class="nav">
+    <a href="index.html#services">服务</a>
+    <a href="tarot.html" class="is-current">塔罗</a>
+    <a href="astro.html">星盘</a>
+    <a href="index.html#library">典籍</a>
+    <a href="index.html#oracle">问卜</a>
+    <span class="quota" data-quota></span>
+  </nav>
+</header>
+
+<main id="main" class="flow">
+
+  <section class="flow-hero">
+    <p class="eyebrow">大 阿 尔 卡 纳 · 二 十 二 张</p>
+    <h1>塔罗占卜</h1>
+    <p class="flow-lede">
+      先想清楚你要问什么，再抽牌。牌不会替你做决定，
+      它负责把你已知但没说出口的部分摆到桌上。
+    </p>
+  </section>
+
+  <!-- ① 选牌阵 -->
+  <section class="step" data-step="1">
+    <p class="step-no">壹</p>
+    <h2>选一个牌阵</h2>
+    <div class="spread-list" id="spread-list"></div>
+  </section>
+
+  <!-- ② 提问 -->
+  <section class="step" data-step="2" hidden>
+    <p class="step-no">贰</p>
+    <h2>写下你的问题</h2>
+    <p class="step-hint">一个具体的问题比「我的运势如何」有用得多。也可以留空，做一次开放式解读。</p>
+    <div class="field">
+      <label class="sr-only" for="question">你的问题</label>
+      <input id="question" type="text" maxlength="80" placeholder="例如：我该不该接这份新工作">
+    </div>
+    <button class="btn btn-gold" id="shuffle-btn" type="button">洗牌并抽牌</button>
+  </section>
+
+  <!-- ③ 抽牌 -->
+  <section class="step" data-step="3" hidden>
+    <p class="step-no">叁</p>
+    <h2>抽牌与翻牌</h2>
+    <p class="step-hint" id="draw-hint">牌背朝上，点一下就翻开。全部翻开后可以解读。</p>
+    <div class="spread" id="spread"></div>
+    <div class="spread-actions">
+      <button class="btn btn-ghost" id="flip-all" type="button" disabled>全部翻开</button>
+      <button class="btn btn-gold" id="read-btn" type="button" disabled>解读</button>
+    </div>
+  </section>
+
+  <!-- ④ 结果 -->
+  <section class="step" data-step="4" hidden>
+    <p class="step-no">肆</p>
+    <h2>解读</h2>
+    <div class="reading-panel" id="tarot-reading"></div>
+    <div id="tarot-cta"></div>
+  </section>
+
+</main>
+
+<footer class="site-foot">
+  <div class="moon-phases" aria-hidden="true"><span>☾</span><span>◐</span><span>○</span><span>◑</span><span>☽</span></div>
+  <p class="foot-line">子夜星台 · SIDEREA NOCTE</p>
+  <p class="foot-meta">© 2026 · 牌面为原创绘制 · 解读仅供参照</p>
+</footer>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <button class="modal-close" id="modal-close" type="button" aria-label="关闭详情">×</button>
+    <div class="modal-art" id="modal-art"></div>
+    <div class="modal-body">
+      <p class="modal-kicker" id="modal-kicker"></p>
+      <h3 class="modal-title" id="modal-title"></h3>
+      <div class="modal-desc" id="modal-desc"></div>
+    </div>
+  </div>
+</div>
+
+<script src="deck.js"></script>
+<script src="funnel.js"></script>
+<script src="main.js"></script>
+<script src="tarot.js"></script>
+</body>
+</html>
