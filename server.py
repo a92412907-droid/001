@@ -635,6 +635,10 @@ def booking(payload: dict) -> dict:
     if len(name) > 40:
         raise ValueError("称呼太长了")
 
+    contact = str(payload.get("contact") or "").strip()
+    if len(contact) < 4:
+        raise ValueError("请填一个能联系到你的微信或手机号")
+
     raw_date = str(payload.get("date") or "").strip()
     try:
         year, month, day = (int(x) for x in raw_date.split("-"))
@@ -662,6 +666,7 @@ def booking(payload: dict) -> dict:
     lines = [
         "【新预约】子夜星台",
         f"称呼：{name}",
+        f"联系：{contact}",
         f"出生：{when}" + (f" · {place}" if place else ""),
         f"方向：{topic or '未选'}",
     ]
@@ -676,7 +681,7 @@ def booking(payload: dict) -> dict:
 
     try:  # 留底属于锦上添花，不因为它失败就让用户重填
         get_store().add_lead(
-            contact=name,
+            contact=contact,
             name=name,
             intent=topic,
             source="booking",

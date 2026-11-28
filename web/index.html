@@ -140,17 +140,18 @@
 
 <!-- ============ ④ 塔罗 ============ -->
 <section class="section tarot" id="tarot">
-  <p class="eyebrow center" data-reveal>大 阿 尔 卡 纳</p>
+  <p class="eyebrow center" data-reveal>七 十 八 张</p>
   <h2 class="center" data-reveal>牌面是镜子，不是判决</h2>
 
-  <div class="deck" id="deck" aria-label="大阿尔卡纳二十二张"></div>
+  <div class="deck-tabs" id="deck-tabs" role="group" aria-label="按花色查看牌义"></div>
+  <div class="deck" id="deck" aria-label="七十八张塔罗牌"></div>
   <noscript>
     <p class="deck-fallback">牌阵需要 JavaScript 才能展开。文字内容（理念、服务、典籍）不受影响，你也可以直接往下用「问卜」提问。</p>
   </noscript>
   <div class="deck-cta" data-reveal>
     <a class="btn btn-gold" href="tarot.html">开始一次塔罗占卜 →</a>
   </div>
-  <p class="deck-note" data-reveal>点开任意一张，看它的正位与逆位。牌面为手绘，构成参考韦特体系。</p>
+  <p class="deck-note" data-reveal>大牌二十二张、小牌五十六张，全部为手绘 SVG，构成参考韦特体系。点开任意一张看正逆位。</p>
 </section>
 
 <div class="rule" data-reveal aria-hidden="true">
@@ -232,6 +233,10 @@
       <div class="field">
         <label for="f-name">称呼</label>
         <input id="f-name" name="name" type="text" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="f-contact">微信 / 手机</label>
+        <input id="f-contact" name="contact" type="text" required autocomplete="tel" placeholder="方便联系到你的方式">
       </div>
       <div class="field-row">
         <div class="field">

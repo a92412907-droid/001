@@ -713,8 +713,32 @@ html.js [data-reveal].in{opacity:1;transform:none}
 }
 
 /* ============================================================
-   二十二张大牌
+   七十八张牌
    ============================================================ */
+.deck-tabs{
+  display:flex;flex-wrap:wrap;justify-content:center;
+  gap:.5rem;margin-top:2.6rem;
+}
+.deck-tab{
+  appearance:none;cursor:pointer;
+  padding:.5rem 1.05rem;
+  font-family:var(--serif);font-size:.82rem;letter-spacing:.16em;
+  color:rgba(232,228,240,.62);
+  background:transparent;
+  border:1px solid rgba(201,169,98,.22);
+  border-radius:2px;
+  transition:color .3s var(--ease),border-color .3s var(--ease),background .3s var(--ease);
+}
+.deck-tab:hover,.deck-tab:focus-visible{
+  color:rgba(240,236,248,.95);
+  border-color:rgba(201,169,98,.5);
+}
+.deck-tab:focus-visible{outline:1px solid var(--gold-soft);outline-offset:3px}
+.deck-tab.is-active{
+  color:#141026;
+  background:linear-gradient(180deg,#e3cd96,#c9a962);
+  border-color:rgba(201,169,98,.75);
+}
 .deck{
   display:grid;grid-template-columns:repeat(6,1fr);
   gap:clamp(.6rem,1.2vw,1rem);

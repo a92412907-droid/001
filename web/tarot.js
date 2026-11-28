@@ -52,9 +52,11 @@
   /* ---------------- 浮层（卡片详情） ---------------- */
   function openCardModal(entry) {
     const overlay = $("#overlay");
-    $("#modal-art").innerHTML = window.renderCardSVG(entry.card);
-    $("#modal-kicker").textContent = `大阿尔卡纳 · ${entry.card.no} · ${entry.position}`;
-    $("#modal-title").textContent = `${entry.card.name} · ${entry.reversed ? "逆位" : "正位"}`;
+    const card = entry.card;
+    const arcana = card.arcana === "minor" ? `小阿尔卡纳 · ${card.suitName}` : "大阿尔卡纳";
+    $("#modal-art").innerHTML = window.renderCardSVG(card);
+    $("#modal-kicker").textContent = `${arcana} · ${card.no} · ${entry.position}`;
+    $("#modal-title").textContent = `${card.name} · ${entry.reversed ? "逆位" : "正位"}`;
     $("#modal-desc").innerHTML = `
       <h4>关键词</h4>
       <p>${entry.card.key.map((k) => `<span class="tag">${k}</span>`).join("")}</p>

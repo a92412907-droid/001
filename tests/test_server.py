@@ -283,28 +283,38 @@ class TestBirthDateLimit(unittest.TestCase):
 class TestBookingApi(ServerCase):
     """预约表单：校验 → 推送到 LEAD_WEBHOOK。"""
 
-    GOOD = {"name": "张三", "date": "1990-07-15", "time": "03:20", "place": "杭州",
-            "topic": "本命盘解读", "msg": "想问工作"}
+    GOOD = {"name": "张三", "contact": "wx_linxiaoman", "date": "1990-07-15", "time": "03:20",
+            "place": "杭州", "topic": "本命盘解读", "msg": "想问工作"}
 
     def test_missing_name_rejected(self):
-        status, body = self._post("/api/booking", {"date": "1990-07-15"})
+        status, body = self._post("/api/booking", {"contact": "wx_x", "date": "1990-07-15"})
         self.assertEqual(status, 400)
         self.assertIn("称呼", json.loads(body)["error"])
 
+    def test_missing_contact_rejected(self):
+        status, body = self._post("/api/booking", {"name": "张三", "date": "1990-07-15"})
+        self.assertEqual(status, 400)
+        self.assertIn("联系", json.loads(body)["error"])
+
     def test_future_date_rejected(self):
         too_late = (server.latest_birth_day() + timedelta(days=1)).isoformat()
-        status, body = self._post("/api/booking", {"name": "张三", "date": too_late})
+        status, body = self._post(
+            "/api/booking", {"name": "张三", "contact": "wx_x", "date": too_late}
+        )
         self.assertEqual(status, 400)
         self.assertIn("后天", json.loads(body)["error"])
 
     def test_bad_time_rejected(self):
-        status, body = self._post("/api/booking", {"name": "张三", "date": "1990-07-15", "time": "25:99"})
+        status, body = self._post(
+            "/api/booking",
+            {"name": "张三", "contact": "wx_x", "date": "1990-07-15", "time": "25:99"},
+        )
         self.assertEqual(status, 400)
         self.assertIn("出生时间", json.loads(body)["error"])
 
     def test_unconfigured_webhook_is_reported(self):
         with mock.patch.object(server, "_webhook_url", return_value=""):
-            status, body = self._post("/api/booking", {"name": "张三", "date": "1990-07-15"})
+            status, body = self._post("/api/booking", self.GOOD)
         self.assertEqual(status, 503)
         self.assertIn("预约通道", json.loads(body)["error"])
 
@@ -323,9 +333,10 @@ class TestBookingApi(ServerCase):
 
         self.assertEqual(status, 200, body)
         self.assertEqual(sent["url"], "https://example.com/hook")
-        for piece in ("张三", "1990-07-15 03:20", "杭州", "本命盘解读", "想问工作"):
+        for piece in ("张三", "wx_linxiaoman", "1990-07-15 03:20", "杭州", "本命盘解读", "想问工作"):
             self.assertIn(piece, sent["text"])
         store.add_lead.assert_called_once()
+        self.assertEqual(store.add_lead.call_args.kwargs["contact"], "wx_linxiaoman")
 
     def test_webhook_body_per_platform(self):
         wecom = server._webhook_body("https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=x", "hi")

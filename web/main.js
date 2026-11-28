@@ -462,6 +462,7 @@
 
       const payload = {
         name: form.querySelector("#f-name").value.trim(),
+        contact: form.querySelector("#f-contact").value.trim(),
         date: dateEl.value,
         time: form.querySelector("#f-time").value || "",
         place: form.querySelector("#f-place").value.trim(),
@@ -539,36 +540,76 @@
   }
 
   /* ----------------------------------------------------------
-     9. 二十二张大牌
+     9. 七十八张牌：按花色切换浏览
      ---------------------------------------------------------- */
   function bindDeck(modal) {
     const host = document.getElementById("deck");
     if (!host || !window.DECK) return;
+    const tabHost = document.getElementById("deck-tabs");
 
-    window.DECK.forEach((card) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tcard";
-      btn.setAttribute("aria-label", `${card.name} ${card.en}，查看牌义`);
-      btn.innerHTML = window.renderCardSVG(card);
-      btn.addEventListener("click", () => {
-        modal.open({
-          art: window.renderCardSVG(card),
-          kicker: `大阿尔卡纳 · ${card.no}`,
-          title: `${card.name} · ${card.en}`,
-          html: `
-            <h4>关键词</h4>
-            <p>${card.key.map((k) => `<span class="tag">${k}</span>`).join("")}</p>
-            <h4>正位</h4>
-            <p>${card.up}</p>
-            <h4>逆位</h4>
-            <p>${card.rev}</p>
-            <h4>画面</h4>
-            <p>${card.scene}</p>`,
-        });
+    const groups = [
+      { id: "major", name: "大牌", cards: window.DECK_MAJOR || [] },
+      ...(window.DECK_SUITS || []).map((suit) => ({
+        id: suit.id,
+        name: suit.name,
+        cards: (window.DECK_MINOR || []).filter((card) => card.suit === suit.id),
+      })),
+    ].filter((group) => group.cards.length);
+
+    let current = groups[0].id;
+
+    function openCard(card) {
+      modal.open({
+        art: window.renderCardSVG(card),
+        kicker: card.arcana === "minor" ? `小阿尔卡纳 · ${card.suitName}` : "大阿尔卡纳",
+        title: `${card.name} · ${card.en}`,
+        html: `
+          <h4>关键词</h4>
+          <p>${card.key.map((k) => `<span class="tag">${k}</span>`).join("")}</p>
+          <h4>正位</h4>
+          <p>${card.up}</p>
+          <h4>逆位</h4>
+          <p>${card.rev}</p>
+          ${card.scene ? `<h4>画面</h4><p>${card.scene}</p>` : ""}`,
       });
-      host.appendChild(btn);
-    });
+    }
+
+    function render() {
+      const group = groups.find((g) => g.id === current) || groups[0];
+      host.innerHTML = "";
+      group.cards.forEach((card) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tcard";
+        btn.setAttribute("aria-label", `${card.name} ${card.en}，查看牌义`);
+        btn.innerHTML = window.renderCardSVG(card);
+        btn.addEventListener("click", () => openCard(card));
+        host.appendChild(btn);
+      });
+    }
+
+    if (tabHost && groups.length > 1) {
+      groups.forEach((group) => {
+        const tab = document.createElement("button");
+        tab.type = "button";
+        tab.className = "deck-tab";
+        tab.dataset.group = group.id;
+        tab.textContent = `${group.name} ${group.cards.length}`;
+        tab.addEventListener("click", () => {
+          current = group.id;
+          tabHost.querySelectorAll(".deck-tab").forEach((el) => {
+            const on = el.dataset.group === group.id;
+            el.classList.toggle("is-active", on);
+            el.setAttribute("aria-pressed", String(on));
+          });
+          render();
+        });
+        tabHost.appendChild(tab);
+      });
+      tabHost.querySelector(".deck-tab").classList.add("is-active");
+    }
+
+    render();
   }
 
   /* ----------------------------------------------------------
