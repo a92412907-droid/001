@@ -512,71 +512,208 @@
 
   /* ---------------- 小阿尔卡纳的牌面 ---------------- */
   // 点数越多，单个图样越小，排布才不会挤成一团
-  const PIP_SCALE = { 1: 1, 2: 0.78, 3: 0.72, 4: 0.66, 5: 0.62, 6: 0.58,
-                      7: 0.55, 8: 0.52, 9: 0.5, 10: 0.47 };
+  const PIP_SCALE = { 1: 1, 2: 0.72, 3: 0.64, 4: 0.58, 5: 0.52, 6: 0.48,
+                      7: 0.44, 8: 0.41, 9: 0.38, 10: 0.36 };
 
   function minorBody(card) {
     const suit = SUITS.find((s) => s.id === card.suit);
     const draw = P[suit.glyph];
 
     if (card.court) {
-      return `${P.glow(120, 168, 100)}
-        ${card.rank >= 13 ? P.crown(120, 84, 0.85) : ""}
-        ${draw(120, 132, suit.scale * 0.9)}
-        <g transform="translate(120 288) scale(.9) translate(-120 -288)">${cat(card.pose)}</g>`;
+      return `${P.glow(120, 158, 94)}
+        ${card.rank >= 13 ? P.crown(120, 92, 0.8) : ""}
+        ${draw(120, 136, suit.scale * 0.8)}
+        <line x1="52" y1="332" x2="188" y2="332" stroke="${EYE}" stroke-width=".8" opacity=".28"/>
+        <g transform="translate(120 306) scale(.66) translate(-120 -306)">${cat(card.pose)}</g>`;
     }
 
     const scale = suit.scale * PIP_SCALE[card.rank];
     const pips = PIPS[card.rank].map(([x, y]) => draw(x, y, scale)).join("");
     return `${P.glow(120, 168, 92)}${pips}
-      <g transform="translate(120 300) scale(.44) translate(-120 -300)">${cat("sit")}</g>`;
+      <g transform="translate(120 322) scale(.38) translate(-120 -322)">${cat("sit")}</g>`;
+  }
+
+  /* ---------------- 牌框：每张牌一套色板与开窗 ---------------- */
+  // 均匀是「AI 感」的来源。这里让 78 张牌各有色板、各有开窗形状。
+  const PALETTES = {
+    wine:   { bg: ["#2a0b13", "#0a0305"], wash: "#7a1f30", gold: "#c9a962", ink: "#f0e6d6" },
+    indigo: { bg: ["#111640", "#04060d"], wash: "#27327a", gold: "#c2a986", ink: "#e7e2f0" },
+    bone:   { bg: ["#2a2318", "#0c0a07"], wash: "#7a6640", gold: "#cbb27a", ink: "#f2ebdc" },
+    slate:  { bg: ["#171d26", "#06090c"], wash: "#33404f", gold: "#b6ad9c", ink: "#e6e9ee" },
+    teal:   { bg: ["#082422", "#030b0a"], wash: "#14584e", gold: "#c9a962", ink: "#e3ece8" },
+    plum:   { bg: ["#1e0f2b", "#07040c"], wash: "#4d2b6b", gold: "#bfa6c4", ink: "#ece3f2" },
+    rust:   { bg: ["#28120a", "#0a0403"], wash: "#7a3a22", gold: "#c9a962", ink: "#f0e2d6" },
+    olive:  { bg: ["#1a1f10", "#070903"], wash: "#48522c", gold: "#c5b478", ink: "#e8ecd8" },
+  };
+
+  const SUIT_PALETTES = {
+    wands: ["rust", "wine", "bone"],
+    cups: ["teal", "indigo", "plum"],
+    swords: ["slate", "indigo", "bone"],
+    coins: ["olive", "bone", "rust"],
+  };
+  const MAJOR_PALETTES = ["wine", "indigo", "bone", "slate", "plum", "rust", "olive", "teal"];
+
+  function hashOf(str) {
+    let h = 7;
+    for (const ch of str) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+    return h;
+  }
+
+  const MAJOR_ORDER = ["0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+                       "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI"];
+
+  function paletteFor(card) {
+    if (card.arcana !== "minor") {
+      const i = MAJOR_ORDER.indexOf(card.no);
+      return MAJOR_PALETTES[(i < 0 ? hashOf(card.no) : i) % MAJOR_PALETTES.length];
+    }
+    const family = SUIT_PALETTES[card.suit] || MAJOR_PALETTES;
+    return family[card.rank % family.length];
+  }
+
+  function frameFor(card) {
+    const seed = card.arcana !== "minor" ? hashOf(card.no) : card.rank * 3 + card.suit.length;
+    const kinds = card.court ? ["arch", "round"] : ["octagon", "arch", "round", "rect"];
+    return kinds[seed % kinds.length];
+  }
+
+  // 开窗形状：尖拱 / 八角 / 圆拱 / 方窗
+  function aperturePath(kind, x, y, w, h) {
+    if (kind === "octagon") {
+      const c = 16;
+      return `M${x + c} ${y}H${x + w - c}L${x + w} ${y + c}V${y + h - c}` +
+             `L${x + w - c} ${y + h}H${x + c}L${x} ${y + h - c}V${y + c}Z`;
+    }
+    if (kind === "round") {
+      const r = Math.min(w / 2 - 2, h * 0.4);
+      return `M${x} ${y + h}V${y + r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h}Z`;
+    }
+    if (kind === "arch") {
+      const half = w / 2;
+      return `M${x} ${y + h}V${y + h * 0.34}Q${x} ${y} ${x + half} ${y}` +
+             `Q${x + w} ${y} ${x + w} ${y + h * 0.34}V${y + h}Z`;
+    }
+    return `M${x} ${y}H${x + w}V${y + h}H${x}Z`;
+  }
+
+  function corners(gold) {
+    return [[7, 7, 1, 1], [233, 7, -1, 1], [7, 393, 1, -1], [233, 393, -1, -1]]
+      .map(([x, y, sx, sy]) => `<g transform="translate(${x} ${y}) scale(${sx} ${sy})">
+        <path d="M0 11 L0 0 L11 0" fill="none" stroke="${gold}" stroke-width="1.3" opacity=".8"/>
+        <path d="M5 16 L5 5 L16 5" fill="none" stroke="${gold}" stroke-width=".6" opacity=".42"/>
+        <circle cx="5" cy="5" r="1.4" fill="${gold}" opacity=".55"/>
+      </g>`).join("");
   }
 
   /* ---------------- 组装 ---------------- */
-  function frame(card, body, o) {
+  const AX = 24, AY = 36, AW = 192, AH = 300;
+
+  function composeCard(card, plate, o) {
+    const pal = PALETTES[paletteFor(card)] || PALETTES.wine;
+    const kind = frameFor(card);
+    const uid = hashOf(`${card.no}-${paletteFor(card)}`).toString(36);
+    const bgId = `bg-${uid}`;
+    const clipId = `clip-${uid}`;
+    const grainId = `gr-${uid}`;
+    const shape = aperturePath(kind, AX, AY, AW, AH);
+
+    // 把 240×400 的画面放大塞进开窗：画面本身上下有留白，不放大就显空
+    const base = Math.min(AW / W, AH / H);
+    const s = base * 1.34;
+    const focusY = 200;
+    const ox = AX + AW / 2 - (W / 2) * s;
+    const oy = AY + AH / 2 - focusY * s;
+
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${card.name} ${card.en}" class="${o.cls || ""}">
-      <rect x="0" y="0" width="${W}" height="${H}" fill="url(#g-card)"/>
-      <rect x="7" y="7" width="${W - 14}" height="${H - 14}" fill="none" stroke="rgba(201,169,98,.22)" stroke-width="1"/>
-      ${body}
-      <text x="${W / 2}" y="42" text-anchor="middle" fill="${EYE}" opacity=".75"
-            font-family="Cormorant Garamond, Georgia, serif" font-size="15" letter-spacing="3">${card.no}</text>
-      <text x="${W / 2}" y="368" text-anchor="middle" fill="rgba(232,228,240,.92)"
-            font-family="Noto Serif SC, Songti SC, serif" font-size="15" letter-spacing="4">${card.name}</text>
-      <text x="${W / 2}" y="384" text-anchor="middle" fill="rgba(232,228,240,.35)"
-            font-family="Cormorant Garamond, Georgia, serif" font-size="9" letter-spacing="2">${card.en}</text>
+      <defs>
+        <linearGradient id="${bgId}" x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0%" stop-color="${pal.bg[0]}"/>
+          <stop offset="100%" stop-color="${pal.bg[1]}"/>
+        </linearGradient>
+        <clipPath id="${clipId}"><path d="${shape}"/></clipPath>
+        <radialGradient id="wash-${uid}" cx="0.5" cy="0.42" r="0.72">
+          <stop offset="0%" stop-color="${pal.wash}" stop-opacity=".75"/>
+          <stop offset="58%" stop-color="${pal.wash}" stop-opacity=".22"/>
+          <stop offset="100%" stop-color="${pal.bg[1]}" stop-opacity="0"/>
+        </radialGradient>
+        <filter id="${grainId}" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" seed="${hashOf(card.no) % 50}"/>
+          <feColorMatrix type="saturate" values="0"/>
+        </filter>
+      </defs>
+
+      <rect width="${W}" height="${H}" fill="url(#${bgId})"/>
+      <rect x="7" y="7" width="226" height="386" fill="none" stroke="${pal.gold}" stroke-width="1.1" opacity=".5"/>
+      <rect x="11" y="11" width="218" height="378" fill="none" stroke="${pal.gold}" stroke-width=".5" opacity=".3"/>
+      ${corners(pal.gold)}
+
+      <g clip-path="url(#${clipId})">
+        <rect x="${AX}" y="${AY}" width="${AW}" height="${AH}" fill="url(#wash-${uid})"/>
+        <rect x="${AX}" y="${AY}" width="${AW}" height="${AH}" fill="#000" opacity=".1"/>
+        <g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${s.toFixed(3)})">${plate}</g>
+        <path d="${shape}" fill="none" stroke="#000" stroke-width="9" opacity=".13"/>
+        <rect x="${AX}" y="${AY}" width="${AW}" height="${AH}" filter="url(#${grainId})"
+              opacity=".035" style="mix-blend-mode:overlay"/>
+      </g>
+      <path d="${shape}" fill="none" stroke="${pal.gold}" stroke-width="1" opacity=".62"/>
+      <path d="${shape}" fill="none" stroke="${pal.gold}" stroke-width=".4" opacity=".3" transform="translate(0 0)"/>
+
+      <text x="${W / 2}" y="26" text-anchor="middle" fill="${pal.gold}" opacity=".9"
+            font-family="Cormorant Garamond, Georgia, serif" font-size="13" letter-spacing="4">${card.no}</text>
+
+      <rect x="${AX}" y="340" width="${AW}" height="32" fill="${pal.bg[1]}" opacity=".92"/>
+      <line x1="${AX}" y1="340" x2="${AX + AW}" y2="340" stroke="${pal.gold}" stroke-width=".8" opacity=".55"/>
+      <line x1="${AX}" y1="372" x2="${AX + AW}" y2="372" stroke="${pal.gold}" stroke-width=".8" opacity=".55"/>
+      <text x="${W / 2}" y="356" text-anchor="middle" fill="${pal.ink}"
+            font-family="Noto Serif SC, Songti SC, serif" font-size="14" letter-spacing="4">${card.name}</text>
+      <text x="${W / 2}" y="367" text-anchor="middle" fill="${pal.gold}" opacity=".5"
+            font-family="Cormorant Garamond, Georgia, serif" font-size="7.5" letter-spacing="2.4">${card.en}</text>
+
+      <rect x="7" y="7" width="226" height="386" filter="url(#${grainId})" opacity=".03"
+            style="mix-blend-mode:overlay"/>
     </svg>`;
   }
 
   function renderCardSVG(card, opts) {
     const o = opts || {};
-    if (card.arcana === "minor") return frame(card, minorBody(card), o);
+    let plate;
 
-    const disc = card.disc;
-    const discSVG = disc ? P[disc[0]](disc[1], disc[2], disc[3]) : "";
-    const items = (card.items || []).map((it) => {
-      const fn = P[it[0]];
-      if (!fn) return "";
-      return fn(it[1], it[2], it[3], it[4]);
-    }).join("");
+    if (card.art) {
+      // 有插画就用插画铺满开窗（B 路线的图版位）
+      plate = `<image href="${card.art}" x="0" y="0" width="${W}" height="${H}"
+                 preserveAspectRatio="xMidYMid slice"/>`;
+    } else if (card.arcana === "minor") {
+      plate = minorBody(card);
+    } else {
+      const disc = card.disc;
+      const discSVG = disc ? P[disc[0]](disc[1], disc[2], disc[3]) : "";
+      const items = (card.items || []).map((it) => {
+        const fn = P[it[0]];
+        if (!fn) return "";
+        return fn(it[1], it[2], it[3], it[4]);
+      }).join("");
 
-    const body =
-      card.extra === "duo"
-        ? `<g transform="translate(-40 8) translate(120 240) scale(.72) translate(-120 -240)">${cat("sit")}</g>
-           <g transform="translate(40 8) translate(120 240) scale(.72) translate(-120 -240) scale(-1 1) translate(-240 0)">${cat("sit")}</g>`
-        : card.extra === "chariot"
-          ? `${cat(card.pose)}<ellipse cx="74" cy="300" rx="16" ry="9" fill="none" stroke="${EYE}" stroke-width="1" opacity=".6"/><ellipse cx="168" cy="300" rx="16" ry="9" fill="none" stroke="${EYE}" stroke-width="1" opacity=".6"/>`
-          : card.extra === "lion"
-            ? `<g transform="translate(0 26) scale(1)">${cat(card.pose)}</g>
-               <circle cx="120" cy="272" r="30" fill="none" stroke="${EYE}" stroke-width="1.2" opacity=".45"/>
-               ${Array.from({ length: 14 }, (_, i) => {
-                 const a = (i * Math.PI) / 7;
-                 return `<line x1="${(120 + Math.cos(a) * 30).toFixed(1)}" y1="${(272 + Math.sin(a) * 30).toFixed(1)}"
-                               x2="${(120 + Math.cos(a) * 38).toFixed(1)}" y2="${(272 + Math.sin(a) * 38).toFixed(1)}"
-                               stroke="${EYE}" stroke-width="0.9" opacity=".5"/>`;
-               }).join("")}`
-            : cat(card.pose);
+      plate = `${discSVG}${items}` + (
+        card.extra === "duo"
+          ? `<g transform="translate(-40 8) translate(120 240) scale(.72) translate(-120 -240)">${cat("sit")}</g>
+             <g transform="translate(40 8) translate(120 240) scale(.72) translate(-120 -240) scale(-1 1) translate(-240 0)">${cat("sit")}</g>`
+          : card.extra === "chariot"
+            ? `${cat(card.pose)}<ellipse cx="74" cy="300" rx="16" ry="9" fill="none" stroke="${EYE}" stroke-width="1" opacity=".6"/><ellipse cx="168" cy="300" rx="16" ry="9" fill="none" stroke="${EYE}" stroke-width="1" opacity=".6"/>`
+            : card.extra === "lion"
+              ? `<g transform="translate(0 26) scale(1)">${cat(card.pose)}</g>
+                 <circle cx="120" cy="272" r="30" fill="none" stroke="${EYE}" stroke-width="1.2" opacity=".45"/>
+                 ${Array.from({ length: 14 }, (_, i) => {
+                   const a = (i * Math.PI) / 7;
+                   return `<line x1="${(120 + Math.cos(a) * 30).toFixed(1)}" y1="${(272 + Math.sin(a) * 30).toFixed(1)}"
+                                 x2="${(120 + Math.cos(a) * 38).toFixed(1)}" y2="${(272 + Math.sin(a) * 38).toFixed(1)}"
+                                 stroke="${EYE}" stroke-width="0.9" opacity=".5"/>`;
+                 }).join("")}`
+              : cat(card.pose)
+      );
+    }
 
-    return frame(card, `${discSVG}${items}${body}`, o);
+    return composeCard(card, plate, o);
   }
 
   window.DECK = DECK.concat(MINOR);
