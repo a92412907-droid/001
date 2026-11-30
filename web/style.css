@@ -1308,3 +1308,10 @@ html.js [data-reveal].in{opacity:1;transform:none}
 /* 浮层没有配图时，收起左列，正文占满 */
 .modal.no-art{grid-template-columns:minmax(0,1fr);max-width:600px}
 .modal.no-art .modal-art{display:none}
+
+/* 价格：比正文更亮一点，但不抢标题 */
+.svc-meta dd.price{
+  color:rgba(201,169,98,.92);
+  font-size:.88rem;letter-spacing:.06em;
+}
+.services-flow b{color:rgba(201,169,98,.88)}
