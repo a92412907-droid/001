@@ -1315,3 +1315,7 @@ html.js [data-reveal].in{opacity:1;transform:none}
   font-size:.88rem;letter-spacing:.06em;
 }
 .services-flow b{color:rgba(201,169,98,.88)}
+
+/* 头像：用牌面同一套黑猫语言画的，不引入图片文件 */
+.portrait{padding:0;overflow:hidden}
+.portrait svg{display:block;width:100%;height:100%}
