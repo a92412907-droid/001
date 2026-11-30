@@ -67,7 +67,7 @@
         <div class="lead-body">
           <p class="modal-kicker">预约 · 一对一</p>
           <h3 class="modal-title" id="lead-title">留下联系方式</h3>
-          <p class="lead-sub">30 分钟，把你的牌面或星盘落到具体处境。24 小时内回你。</p>
+          <p class="lead-sub">一次一对一，把你的牌面或星盘落到具体处境。24 小时内回你。</p>
           <form class="lead-form" id="lead-form">
             <div class="field">
               <label for="lead-name">称呼</label>
@@ -165,7 +165,7 @@
       <aside class="cta-card">
         <p class="cta-kicker">下一步</p>
         <h4>${title || "想就这次结果继续聊？"}</h4>
-        <p>${sub || "30 分钟一对一，把牌面和相位落到你的实际处境里。"}</p>
+        <p>${sub || "一次一对一，把牌面和相位落到你的实际处境里。"}</p>
         <button class="btn btn-gold" type="button" data-lead="${source}">预约一对一</button>
         <p class="cta-note">留个联系方式即可，24 小时内回你。</p>
       </aside>`;

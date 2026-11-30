@@ -15,7 +15,7 @@
   --silver:#e8e4f0;
   --violet:#6b5b9e;
 
-  --serif:"Cormorant Garamond","Noto Serif SC","Source Han Serif SC","Songti SC",STSong,serif;
+  --serif:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",STSong,SimSun,Georgia,serif;
   --sans:"Helvetica Neue",Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
 
   --ease:cubic-bezier(.22,.8,.22,1);
@@ -1147,3 +1147,164 @@ html.js [data-reveal].in{opacity:1;transform:none}
   html.js [data-reveal]{opacity:1;transform:none}
   .cursor-glow{display:none}
 }
+
+/* ============================================================
+   联系方式 / 服务明细 / 主理人 / 预约说明
+   ============================================================ */
+
+/* 待填占位：让人一眼看出这里还没填，而不是以为坏了 */
+.todo{
+  font-weight:400;font-style:normal;
+  color:rgba(201,169,98,.78);
+  border-bottom:1px dashed rgba(201,169,98,.42);
+  padding-bottom:.1em;
+}
+
+/* 首屏联系方式 */
+.hero-contact{
+  display:flex;flex-wrap:wrap;gap:.9rem 1.8rem;justify-content:center;
+  margin:1.9rem 0 0;
+  font-family:var(--sans);font-size:.74rem;letter-spacing:.14em;
+  color:rgba(232,228,240,.52);
+}
+.hc-item{display:inline-flex;align-items:baseline;gap:.42rem}
+.hc-item i{font-style:normal;color:rgba(201,169,98,.66);letter-spacing:.2em}
+.hc-item b{font-size:.82rem;letter-spacing:.06em}
+
+/* 服务区导语与明细 */
+.services-lede{
+  max-width:44rem;margin:1.5rem auto 0;text-align:center;
+  color:rgba(232,228,240,.66);line-height:1.95;font-size:.95rem;
+}
+.svc-lede{
+  margin:.85rem 0 0;min-height:4.6rem;
+  color:rgba(232,228,240,.72);line-height:1.85;font-size:.9rem;
+}
+.svc-meta{
+  margin:1.3rem 0 0;padding:1.1rem 0 0;
+  border-top:1px solid rgba(232,228,240,.08);
+  display:grid;gap:.55rem;
+}
+.svc-meta div{display:flex;gap:.9rem;align-items:baseline}
+.svc-meta dt{
+  flex:0 0 3.6rem;
+  font-family:var(--sans);font-size:.7rem;letter-spacing:.18em;
+  color:rgba(201,169,98,.6);
+}
+.svc-meta dd{
+  margin:0;font-size:.82rem;line-height:1.6;
+  color:rgba(232,228,240,.7);
+}
+.svc-more{
+  display:inline-block;margin-top:1.15rem;
+  font-size:.74rem;letter-spacing:.16em;
+  color:rgba(201,169,98,.62);
+  transition:color .4s var(--ease);
+}
+.svc:hover .svc-more{color:var(--gold)}
+
+.services-flow{
+  margin:3.4rem auto 0;max-width:52rem;text-align:center;
+  font-size:.85rem;line-height:2;color:rgba(232,228,240,.56);
+}
+.services-flow b{
+  font-weight:400;letter-spacing:.22em;
+  color:rgba(201,169,98,.7);margin-right:.4rem;
+}
+
+/* 主理人 */
+.practitioner-inner{
+  display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);
+  gap:clamp(1.8rem,4vw,3.6rem);align-items:start;
+  margin-top:3.6rem;
+}
+.portrait{
+  aspect-ratio:4/5;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.5rem;
+  border:1px solid rgba(201,169,98,.24);
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(107,91,158,.22),transparent 60%),
+    linear-gradient(170deg,#161230,#0d0a20);
+  color:rgba(232,228,240,.4);
+  font-family:var(--sans);font-size:.76rem;letter-spacing:.24em;
+}
+.portrait small{font-size:.66rem;letter-spacing:.2em;color:rgba(201,169,98,.55)}
+.p-name{
+  margin:0 0 .6rem;font-family:var(--serif);
+  font-size:1.5rem;letter-spacing:.16em;color:rgba(240,236,248,.94);
+}
+.p-intro{margin:0 0 1.6rem;color:rgba(232,228,240,.66);line-height:1.95;font-size:.9rem}
+.credentials{
+  list-style:none;margin:0 0 1.4rem;padding:0;
+  display:grid;gap:.7rem;
+}
+.credentials li{
+  display:flex;gap:1rem;align-items:baseline;
+  padding-bottom:.7rem;
+  border-bottom:1px solid rgba(232,228,240,.07);
+}
+.credentials span{
+  flex:0 0 6.2rem;
+  font-family:var(--sans);font-size:.72rem;letter-spacing:.16em;
+  color:rgba(201,169,98,.6);
+}
+.credentials b{font-weight:400;font-size:.88rem;color:rgba(232,228,240,.76)}
+.p-note{
+  margin:0;font-size:.74rem;line-height:1.8;
+  color:rgba(232,228,240,.4);
+}
+
+/* 预约区的直接联系渠道 */
+.booking-contact{
+  margin-top:2.6rem;padding-top:1.8rem;
+  border-top:1px solid rgba(232,228,240,.1);
+}
+.bc-title{
+  margin:0 0 1.1rem;
+  font-family:var(--serif);font-size:1.02rem;letter-spacing:.14em;
+  color:rgba(240,236,248,.86);
+}
+.bc-list{list-style:none;margin:0;padding:0;display:grid;gap:.6rem}
+.bc-list li{display:flex;gap:1rem;align-items:baseline}
+.bc-list span{
+  flex:0 0 4.4rem;
+  font-family:var(--sans);font-size:.72rem;letter-spacing:.16em;
+  color:rgba(201,169,98,.6);
+}
+.bc-list b{font-size:.88rem;letter-spacing:.04em;color:rgba(232,228,240,.8)}
+.bc-hint{
+  margin:1.1rem 0 0;font-size:.76rem;line-height:1.85;
+  color:rgba(232,228,240,.44);
+}
+
+/* 表单说明 */
+.form-help{
+  margin:0 0 1.5rem;font-size:.76rem;line-height:1.8;
+  color:rgba(232,228,240,.5);
+}
+.field-hint{
+  margin:.45rem 0 0;font-size:.72rem;line-height:1.7;
+  color:rgba(232,228,240,.44);
+}
+.req{color:rgba(201,169,98,.85)}
+
+/* 页脚联系方式 */
+.foot-contact{
+  display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;justify-content:center;
+  margin:1.2rem 0 .9rem;
+  font-family:var(--sans);font-size:.72rem;letter-spacing:.16em;
+  color:rgba(232,228,240,.46);
+}
+.foot-contact a{color:rgba(201,169,98,.75);text-decoration:none;border-bottom:1px solid rgba(201,169,98,.3)}
+.foot-contact a:hover{color:var(--gold)}
+
+@media (max-width:860px){
+  .practitioner-inner{grid-template-columns:1fr}
+  .portrait{max-width:220px;margin:0 auto}
+  .svc-lede{min-height:0}
+}
+
+
+/* 浮层没有配图时，收起左列，正文占满 */
+.modal.no-art{grid-template-columns:minmax(0,1fr);max-width:600px}
+.modal.no-art .modal-art{display:none}

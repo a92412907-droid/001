@@ -625,7 +625,12 @@
     const ox = AX + AW / 2 - (W / 2) * s;
     const oy = AY + AH / 2 - focusY * s;
 
-    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${card.name} ${card.en}" class="${o.cls || ""}">
+    // 逆位：画面整体转 180°，框与牌名保持正向，右上角再给一个明确标识
+    const inner = o.reversed
+      ? `<g transform="rotate(180 ${W / 2} 200)">${plate}</g>`
+      : plate;
+
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${card.name} ${card.en}${o.reversed ? "（逆位）" : ""}" class="${o.cls || ""}">
       <defs>
         <linearGradient id="${bgId}" x1="0" y1="0" x2="0.35" y2="1">
           <stop offset="0%" stop-color="${pal.bg[0]}"/>
@@ -651,7 +656,7 @@
       <g clip-path="url(#${clipId})">
         <rect x="${AX}" y="${AY}" width="${AW}" height="${AH}" fill="url(#wash-${uid})"/>
         <rect x="${AX}" y="${AY}" width="${AW}" height="${AH}" fill="#000" opacity=".1"/>
-        <g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${s.toFixed(3)})">${plate}</g>
+        <g transform="translate(${ox.toFixed(2)} ${oy.toFixed(2)}) scale(${s.toFixed(3)})">${inner}</g>
         <path d="${shape}" fill="none" stroke="#000" stroke-width="9" opacity=".13"/>
         <rect x="${AX}" y="${AY}" width="${AW}" height="${AH}" filter="url(#${grainId})"
               opacity=".035" style="mix-blend-mode:overlay"/>
@@ -659,16 +664,23 @@
       <path d="${shape}" fill="none" stroke="${pal.gold}" stroke-width="1" opacity=".62"/>
       <path d="${shape}" fill="none" stroke="${pal.gold}" stroke-width=".4" opacity=".3" transform="translate(0 0)"/>
 
+      ${o.reversed ? `<g>
+        <rect x="158" y="41" width="48" height="19" rx="2"
+              fill="rgba(10,7,18,.82)" stroke="${pal.gold}" stroke-opacity=".6" stroke-width=".7"/>
+        <text x="182" y="54.5" text-anchor="middle" fill="${pal.gold}" opacity=".92"
+              font-family="Songti SC, SimSun, serif" font-size="11" letter-spacing="1.5">逆位</text>
+      </g>` : ""}
+
       <text x="${W / 2}" y="26" text-anchor="middle" fill="${pal.gold}" opacity=".9"
-            font-family="Cormorant Garamond, Georgia, serif" font-size="13" letter-spacing="4">${card.no}</text>
+            font-family="Georgia, Times New Roman, serif" font-size="13" letter-spacing="4">${card.no}</text>
 
       <rect x="${AX}" y="340" width="${AW}" height="32" fill="${pal.bg[1]}" opacity=".92"/>
       <line x1="${AX}" y1="340" x2="${AX + AW}" y2="340" stroke="${pal.gold}" stroke-width=".8" opacity=".55"/>
       <line x1="${AX}" y1="372" x2="${AX + AW}" y2="372" stroke="${pal.gold}" stroke-width=".8" opacity=".55"/>
       <text x="${W / 2}" y="356" text-anchor="middle" fill="${pal.ink}"
-            font-family="Noto Serif SC, Songti SC, serif" font-size="14" letter-spacing="4">${card.name}</text>
+            font-family="Songti SC, SimSun, serif" font-size="14" letter-spacing="4">${card.name}</text>
       <text x="${W / 2}" y="367" text-anchor="middle" fill="${pal.gold}" opacity=".5"
-            font-family="Cormorant Garamond, Georgia, serif" font-size="7.5" letter-spacing="2.4">${card.en}</text>
+            font-family="Georgia, Times New Roman, serif" font-size="7.5" letter-spacing="2.4">${card.en}</text>
 
       <rect x="7" y="7" width="226" height="386" filter="url(#${grainId})" opacity=".03"
             style="mix-blend-mode:overlay"/>

@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>子夜星台 · SIDEREA NOCTE</title>
 <meta name="description" content="占星、塔罗与命盘解读。以星象为引，照见自己所处的位置。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Cinzel:wght@400;500&family=Noto+Serif+SC:wght@200;300;400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <script>document.documentElement.classList.add("js");</script>
 </head>
@@ -61,6 +58,12 @@
       <a class="btn btn-gold" href="#booking">预约一次解读</a>
       <a class="btn btn-ghost" href="#services">浏览服务</a>
     </div>
+
+    <p class="hero-contact" data-reveal>
+      <span class="hc-item"><i>微信</i><b class="todo">待填</b></span>
+      <span class="hc-item"><i>邮箱</i><b class="todo">待填</b></span>
+      <span class="hc-item"><i>在线</i><b class="todo">待填</b></span>
+    </p>
   </div>
 
   <div class="scroll-hint" aria-hidden="true">
@@ -100,6 +103,10 @@
 <section class="section services" id="services">
   <p class="eyebrow center" data-reveal>服 务</p>
   <h2 class="center" data-reveal>三种进入夜空的方式</h2>
+  <p class="services-lede" data-reveal>
+    三种服务的入口不一样：一个看你的底色，一个看眼前这件事，一个看接下来的十二个月。
+    不确定该选哪个，可以先说说你现在的处境，我帮你判断。
+  </p>
 
   <div class="cards-3">
     <article class="svc" data-reveal role="button" tabindex="0">
@@ -110,7 +117,14 @@
       </svg>
       <span class="svc-no">01</span>
       <h3>本命盘解读</h3>
-      <p>以出生时刻的星图为据，梳理天赋、惯性与此生的功课。两小时，一份手写笔记。</p>
+      <p class="svc-lede">把出生那一刻的天空摊开：哪些是天生的手感，哪些是反复踩的同一个坑，哪些是这一程要练的功课。</p>
+      <dl class="svc-meta">
+        <div><dt>形式</dt><dd>线上一对一，视频或语音</dd></div>
+        <div><dt>时长</dt><dd>120 分钟</dd></div>
+        <div><dt>交付</dt><dd>手写笔记，面谈后一周内寄出</dd></div>
+        <div><dt>价格</dt><dd class="todo">待填</dd></div>
+      </dl>
+      <span class="svc-more">看详细说明 →</span>
     </article>
 
     <article class="svc" data-reveal role="button" tabindex="0">
@@ -121,7 +135,14 @@
       </svg>
       <span class="svc-no">02</span>
       <h3>塔罗咨询</h3>
-      <p>针对一个具体而清晰的问题，抽牌、对话、落回现实。适合正在做选择的时刻。</p>
+      <p class="svc-lede">带一个具体的问题来。牌只负责把你说不出口的那部分摆到桌面上，决定仍然由你做。</p>
+      <dl class="svc-meta">
+        <div><dt>形式</dt><dd>线上，语音或文字</dd></div>
+        <div><dt>时长</dt><dd>60 分钟</dd></div>
+        <div><dt>牌阵</dt><dd>三张或凯尔特十字，按问题定</dd></div>
+        <div><dt>价格</dt><dd class="todo">待填</dd></div>
+      </dl>
+      <span class="svc-more">看详细说明 →</span>
     </article>
 
     <article class="svc" data-reveal role="button" tabindex="0">
@@ -133,8 +154,45 @@
       </svg>
       <span class="svc-no">03</span>
       <h3>流年推演</h3>
-      <p>未来十二个月的节律与关口：什么时候适合推进，什么时候适合收敛。</p>
+      <p class="svc-lede">把接下来十二个月摊成一条线：哪几个月推得动，哪几个月推也白推，哪个关口要提前收手。</p>
+      <dl class="svc-meta">
+        <div><dt>形式</dt><dd>线上，视频或语音</dd></div>
+        <div><dt>时长</dt><dd>90 分钟</dd></div>
+        <div><dt>需要</dt><dd>准确出生时间与出生地</dd></div>
+        <div><dt>价格</dt><dd class="todo">待填</dd></div>
+      </dl>
+      <span class="svc-more">看详细说明 →</span>
     </article>
+  </div>
+
+  <p class="services-flow" data-reveal>
+    <b>怎么开始</b>　① 在下方预约表留下称呼与联系方式 →
+    ② 两个工作日内回复，确认时段与费用 →
+    ③ 付款后约时间，面谈，一周内交付笔记。
+  </p>
+</section>
+
+<!-- ============ ③b 主理人 ============ -->
+<section class="section practitioner" id="practitioner">
+  <p class="eyebrow center" data-reveal>主 理 人</p>
+  <h2 class="center" data-reveal>谁在替你解这张盘</h2>
+
+  <div class="practitioner-inner" data-reveal>
+    <div class="portrait todo-slot">
+      <span>照片位</span>
+      <small>待填</small>
+    </div>
+    <div class="practitioner-body">
+      <p class="p-name todo">姓名 · 待填</p>
+      <p class="p-intro todo">一句话自我介绍 · 待填（建议写：为什么开始做这件事、怎么看解读这件事）</p>
+      <ul class="credentials">
+        <li><span>从业年限</span><b class="todo">待填</b></li>
+        <li><span>受训与师承</span><b class="todo">待填</b></li>
+        <li><span>累计服务</span><b class="todo">待填</b></li>
+        <li><span>擅长方向</span><b class="todo">待填</b></li>
+      </ul>
+      <p class="p-note">以上信息由主理人本人提供。涉及资质的说法以可核验的材料为准，不代写。</p>
+    </div>
   </div>
 </section>
 
@@ -151,7 +209,7 @@
   <div class="deck-cta" data-reveal>
     <a class="btn btn-gold" href="tarot.html">开始一次塔罗占卜 →</a>
   </div>
-  <p class="deck-note" data-reveal>大牌二十二张、小牌五十六张，全部为手绘 SVG，构成参考韦特体系。点开任意一张看正逆位。</p>
+  <p class="deck-note" data-reveal>七十八张牌全部由代码画成，没有一张图片文件。点开任意一张，能看到它正位与逆位的意思。</p>
 </section>
 
 <div class="rule" data-reveal aria-hidden="true">
@@ -221,26 +279,40 @@
       <p class="eyebrow" data-reveal>预 约</p>
       <h2 data-reveal>留下你的时刻</h2>
       <p data-reveal>
-        出生时间精确到分钟最佳；若不确定，请填记得的时间并注明。
-        提交后两个工作日内回复，确认时段与费用。
+        填完这张表，我会在两个工作日内回你，确认时段与费用。
+        出生时间越准，上升与宫位越可靠；记不清就填个大概，在最后一句注明即可。
       </p>
       <p class="booking-note" data-reveal>
-        每周仅接受 4 个预约。不接急件。
+        每周只接 4 个预约，不接急件。
       </p>
+
+      <div class="booking-contact" data-reveal>
+        <p class="bc-title">不想填表，也可以直接找我</p>
+        <ul class="bc-list">
+          <li><span>微信</span><b class="todo">待填</b></li>
+          <li><span>邮箱</span><b class="todo">待填</b></li>
+          <li><span>在线时段</span><b class="todo">待填</b></li>
+        </ul>
+        <p class="bc-hint">加微信请备注「星台」，通过会快一些。海外时区请注明，我会按你的时间排。</p>
+      </div>
     </div>
 
     <form class="booking-form" id="booking-form" data-reveal>
+      <p class="form-help">
+        带 <span class="req">*</span> 为必填。联系方式只用于回复这一次预约，不做别的用途。
+      </p>
       <div class="field">
-        <label for="f-name">称呼</label>
-        <input id="f-name" name="name" type="text" required autocomplete="name">
+        <label for="f-name">怎么称呼你 <span class="req">*</span></label>
+        <input id="f-name" name="name" type="text" required autocomplete="name" placeholder="昵称也可以">
       </div>
       <div class="field">
-        <label for="f-contact">微信 / 手机</label>
-        <input id="f-contact" name="contact" type="text" required autocomplete="tel" placeholder="方便联系到你的方式">
+        <label for="f-contact">微信或手机 <span class="req">*</span></label>
+        <input id="f-contact" name="contact" type="text" required autocomplete="tel" placeholder="微信号 / 手机号 / 邮箱，任选一种">
+        <p class="field-hint">这一栏是唯一能联系到你的方式，请确认没有写错。</p>
       </div>
       <div class="field-row">
         <div class="field">
-          <label for="f-date">出生日期</label>
+          <label for="f-date">出生日期 <span class="req">*</span></label>
           <input id="f-date" name="date" type="date" data-birth required>
         </div>
         <div class="field">
@@ -250,19 +322,21 @@
       </div>
       <div class="field">
         <label for="f-place">出生地</label>
-        <input id="f-place" name="place" type="text" placeholder="城市即可">
+        <input id="f-place" name="place" type="text" placeholder="城市即可，例：杭州">
       </div>
       <div class="field">
-        <label for="f-topic">咨询方向</label>
+        <label for="f-topic">想咨询的方向</label>
         <select id="f-topic" name="topic">
           <option>本命盘解读</option>
           <option>塔罗咨询</option>
           <option>流年推演</option>
+          <option>还不确定，想先聊聊</option>
         </select>
       </div>
       <div class="field">
         <label for="f-msg">想说的话</label>
-        <textarea id="f-msg" name="msg" rows="2"></textarea>
+        <textarea id="f-msg" name="msg" rows="3"
+                  placeholder="现在卡在哪里、想问什么。时间记不清的话，在这里写「大约早上」这类描述。"></textarea>
       </div>
       <button class="btn btn-gold full" type="submit">送出</button>
       <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
@@ -275,6 +349,11 @@
   <div class="moon-phases" aria-hidden="true">
     <span>☾</span><span>◐</span><span>○</span><span>◑</span><span>☽</span>
   </div>
+  <p class="foot-contact">
+    <span>微信 <b class="todo">待填</b></span>
+    <span>邮箱 <b class="todo">待填</b></span>
+    <span>预约 <a href="#booking">填表</a></span>
+  </p>
   <p class="foot-line">子夜星台 · SIDEREA NOCTE</p>
   <p class="foot-meta">© 2026 · 观星台第二十三夜 · 保留所有权利</p>
 </footer>

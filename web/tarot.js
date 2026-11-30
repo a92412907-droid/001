@@ -54,7 +54,7 @@
     const overlay = $("#overlay");
     const card = entry.card;
     const arcana = card.arcana === "minor" ? `小阿尔卡纳 · ${card.suitName}` : "大阿尔卡纳";
-    $("#modal-art").innerHTML = window.renderCardSVG(card);
+    $("#modal-art").innerHTML = window.renderCardSVG(card, { reversed: entry.reversed });
     $("#modal-kicker").textContent = `${arcana} · ${card.no} · ${entry.position}`;
     $("#modal-title").textContent = `${card.name} · ${entry.reversed ? "逆位" : "正位"}`;
     $("#modal-desc").innerHTML = `
@@ -166,7 +166,7 @@
       card.style.setProperty("--rot", `${rot}deg`);
       card.innerHTML = `
         <span class="flip-back" aria-hidden="true"></span>
-        <span class="flip-face" aria-hidden="true">${window.renderCardSVG(entry.card)}</span>`;
+        <span class="flip-face" aria-hidden="true">${window.renderCardSVG(entry.card, { reversed: entry.reversed })}</span>`;
       card.addEventListener("click", () => flip(index, card));
       slot.appendChild(card);
       host.appendChild(slot);
